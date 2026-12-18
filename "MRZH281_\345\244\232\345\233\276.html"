@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>MRZH281 · 6 张图</title>
+<style>
+ body{margin:0;padding:24px;background:#0f1216;color:#e8eaed;font-family:-apple-system,"Microsoft YaHei",sans-serif}
+ h1{font-size:18px;margin:0 0 4px} .sub{color:#8b93a1;font-size:12.5px;margin-bottom:16px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+ .card{background:#181c22;border:1px solid #2a2f38;border-radius:12px;overflow:hidden}
+ .card img{display:block;width:100%;height:260px;object-fit:contain;background:#fff}
+ .cap{padding:8px 10px;font-size:12.5px;color:#c8cdd6} .cap b{color:#7cc4ff;margin-right:6px}
+ .card.bad img{display:none} .card.bad::before{content:"图片加载失败（内网图床可能需登录）";display:block;padding:40px 12px;color:#e06c75;font-size:12px;text-align:center}
+</style></head><body>
+<h1>MRZH281 · 6 张图（聚水潭同款不同规格）</h1>
+<div class="sub">来源：wanpan.jst_v_sku（pic 字段 ?name=MRZH281 开头）；规格名取自主索引 style_code</div>
+<div class="grid"><div class="card"><img src="https://images-erp.sursung.com/prod/erp/ItemSku/10018324/20251013/E7126685094D4D2AA92FA3253DEEBD3C.png?name=MRZH281红品产品明细1#1" onerror="this.parentElement.classList.add('bad')" alt="">
+      <div class="cap"><b>明细1</b> 1</div></div><div class="card"><img src="https://images-erp.sursung.com/prod/erp/ItemSku/10018324/20251013/D3DD81F4644B4A38A6E12B6E7712C490.png?name=MRZH281红品产品明细4#1" onerror="this.parentElement.classList.add('bad')" alt="">
+      <div class="cap"><b>明细2</b> 1</div></div><div class="card"><img src="https://images-erp.sursung.com/prod/erp/ItemSku/10018324/20251013/CFFF31AA536F477ABD7B7E7C0AE2C3D2.png?name=MRZH281红品产品明细2#1" onerror="this.parentElement.classList.add('bad')" alt="">
+      <div class="cap"><b>明细3</b> 1套（1件文胸+1条内裤）裸货价品牌标费品牌辅料费包装袋袋装</div></div><div class="card"><img src="https://images-erp.sursung.com/prod/erp/ItemSku/10018324/20251013/FBDA37D7778A4FE9BC112F8989BF7CD9.png?name=MRZH281红品产品明细3#1" onerror="this.parentElement.classList.add('bad')" alt="">
+      <div class="cap"><b>明细4</b> 1套（1件文胸+1条内裤+1双袜子）裸货价品牌标费品牌辅料费包装袋袋装</div></div><div class="card"><img src="https://images-erp.sursung.com/prod/erp/ItemSku/10018324/20251013/4A3ED95A5D7A40B7A414BE07EA2FF218.png?name=MRZH281红品产品明细5#1" onerror="this.parentElement.classList.add('bad')" alt="">
+      <div class="cap"><b>明细5</b> 1套（1件文胸+1条内裤）裸货价品牌标费品牌辅料费包装费包装袋礼盒装</div></div><div class="card"><img src="https://images-erp.sursung.com/prod/erp/ItemSku/10018324/20251013/B6032D96F3C44312980ACDE216AE6372.png?name=MRZH281红品产品明细6#1" onerror="this.parentElement.classList.add('bad')" alt="">
+      <div class="cap"><b>明细6</b> 1套（1件文胸+1条内裤+1双袜子）裸货价品牌标费品牌辅料费包装费包装袋礼盒装</div></div></div></body></html>

@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "keys": 24971,
+ "shape": [
+  24971,
+  1024
+ ],
+ "version": "dinov3-ftv3-20261217",
+ "jst_multi": true,
+ "texture": true,
+ "built_at": "2026-12-17 12:13:02"
+}

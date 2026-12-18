@@ -1,0 +1,5 @@
+pid=24160 stdout=None
+os.startfile .cmd -> returned OK
+probe marker exists = True
+Popen cmd.exe -> OK
+probe2 marker exists = True

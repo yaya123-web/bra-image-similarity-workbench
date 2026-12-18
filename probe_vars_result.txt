@@ -1,0 +1,12 @@
+=== A_env_same (env=True, same_handle=True)
+   spawn1 -> ALIVE holder=12264
+   spawn2 -> ALIVE holder=39392
+=== B_env_split (env=True, same_handle=False)
+   spawn1 -> ALIVE holder=18236
+   spawn2 -> ALIVE holder=43100
+=== C_noenv_same (env=False, same_handle=True)
+   spawn1 -> ALIVE holder=23036
+   spawn2 -> ALIVE holder=12652
+=== D_noenv_split (env=False, same_handle=False)
+   spawn1 -> ALIVE holder=36548
+   spawn2 -> ALIVE holder=38236

@@ -1,0 +1,85 @@
+# 天猫文胸选品工作台 · 配置模板
+# 复制为 config.yaml 后填写真实值。config.yaml 已被 .gitignore 排除，不会进版本库。
+
+mysql:
+  host: "rm-bp1lr0889x8cop1u6uo.mysql.rds.aliyuncs.com"
+  port: 3306
+  user: "YOUR_DB_USERNAME"
+  password: "YOUR_DB_PASSWORD"
+  charset: "utf8mb4"
+  connect_timeout: 10
+  read_timeout: 60
+  write_timeout: 60
+
+# 只读结构检查脚本用（inspect_schema.py），日常运行不需要改
+inspection:
+  tables:
+    - schema: "bi_tmp"
+      table: "ods_bi_product_full_di"
+    - schema: "wanpan"
+      table: "jst_dwd_mall_item"
+    - schema: "yingd"
+      table: "sc_market_rank"
+    - schema: "yingd"
+      table: "tb_comp_shop_goods"
+    - schema: "yingd"
+      table: "tb_search_goods"
+
+# ------------------------- 服务 -------------------------
+app:
+  host: "127.0.0.1"        # 只给本机用就保持 127.0.0.1；要同事访问改成 0.0.0.0
+  port: 8848
+  read_only: false          # true = 禁止所有写操作，只看不记
+  # 单机试用身份。多人使用时请删掉这两行，改用下面的 auth.tokens
+  local_owner_id: ""
+  local_display_name: ""
+
+# ------------------------- 鉴权 -------------------------
+# owner_id 完全由服务端根据 Token 推导，前端传不进来。
+# 每个运营一条，token 请用长随机串，例如：
+#   python -c "import secrets;print(secrets.token_urlsafe(32))"
+auth:
+  tokens:
+    - token: "REPLACE_WITH_A_LONG_RANDOM_TOKEN"
+      owner_id: "u_op_a"
+      display_name: "运营A"
+    # - token: "第二个人的令牌"
+    #   owner_id: "u_op_b"
+    #   display_name: "运营B"
+
+# ------------------------- 业务口径 -------------------------
+category:
+  # 各来源的类目字段都用「包含匹配」筛，能同时命中「文胸 / 少女文胸 / 文胸套装」
+  bra_keyword: "文胸"
+  paths: []                  # 需要精确到某几条路径时填，留空表示用上面的关键词
+
+watch:
+  check_interval_days: 15    # 排查周期：下次排查日 = 最近采集日 + 15 天
+  growth_days: 7             # 涨速窗口
+  growth_min_sales: 20       # 涨速榜最低销量增量
+
+# 潜力分权重，五项各 1–5 分，服务端加权后映射成建议
+scoring:
+  weights:
+    growth: 0.30
+    sales: 0.20
+    price: 0.15
+    similarity: 0.20
+    competition: 0.15
+  recommend:
+    follow: 3.6              # >= 3.6 建议跟款
+    watch: 2.6               # >= 2.6 建议观察，其余回避
+  # true = 转跟款前必须存在一条同款/高度相似的判定记录
+  require_judgement_for_follow: false
+
+# 以图搜款阈值，等索引建好后按实测定标，别照抄
+similarity:
+  min_score: 0.50
+  top_k: 50
+  aggregate_show: 50
+  weights:                   # 三视角融合权重，先整图单视角，本体和罩杯接上后再调
+    whole: 0.50
+    body: 0.30
+    cup: 0.20
+  index_version: "clip-b16-p1"
+  model_name: "chinese-clip-vit-base-patch16"

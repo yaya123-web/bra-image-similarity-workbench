@@ -1,0 +1,49 @@
+# 本地环境与依赖
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.dll
+*.so
+
+# 真实配置 / 凭据（只提交 config.yaml.example）
+config.yaml
+*.secret
+*.pem
+*.key
+
+# 模型权重、索引、缓存、图片与中间产物
+models/
+image_index*/
+p0_cache/
+p2_cache/
+p2_work*/
+shots/
+calibration/
+upscaled_jst/
+review/
+*.pt
+*.safetensors
+*.npy
+*.npz
+*.f16
+*.img
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.ort
+*.bin
+*.log
+*.err
+
+# 业务数据导出（如需版本化可单独添加）
+*.csv
+*.xlsx
+schema_structure.json
+
+# WorkBuddy 会话数据
+.wbapp_*/
+*.genie

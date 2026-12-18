@@ -1,0 +1,24 @@
+{
+  "source": "p0_pairs.csv 400 对 · 拍摄形态来自 image_index/photo_type.npy",
+  "layers": {
+    "same_photo_type": {
+      "n": 368,
+      "same": 181,
+      "auc_global": 0.8326,
+      "auc_patch": 0.8342
+    },
+    "cross_photo_type": {
+      "n": 25,
+      "same": 17,
+      "auc_global": 0.5956,
+      "auc_patch": 0.6985
+    },
+    "unknown": {
+      "n": 7
+    }
+  },
+  "fusion": {
+    "params_file": "patch_fusion.json",
+    "oof_auc": 0.8292
+  }
+}

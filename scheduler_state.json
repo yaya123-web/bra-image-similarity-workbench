@@ -1,0 +1,16 @@
+{
+ "estdate": {
+  "last_run": "2026-12-18 07:45:15",
+  "ok": true,
+  "msg": "已回填 0 条",
+  "source": "定时",
+  "elapsed": 0.6
+ },
+ "daily_update": {
+  "last_run": "2026-12-18 08:47:35",
+  "ok": true,
+  "msg": "Loading weights:  37%|███▋      | 154/415 [00:03<00:05, 49.77it/s] | Loading weights:  39%|███▉      | 162/415 [00:03<00:04, 53.55it/s] | Loading weights: 100%|██████████| 415/415 [00:03<00:00, 131.00it/s]",
+  "source": "定时",
+  "elapsed": 1040.8
+ }
+}
