@@ -183,6 +183,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # 0.80 改 0.85（纯结构 77% -> 融合 0.85 约 76%）
         "jst_min": 0.68,   # v4 空间 结构0.9+颜色0.1 标定（12-18：recall 43.7% / fpr 9.4%；AUC 0.8669）
         "jst_top_n": 5,
+        "jst_use_multi": False,
         # 跨口径去重：榜单与竞店是两套 item_id，同款商品会在两边各出现一次
         "dedup_threshold": 0.975,
     },
@@ -2538,6 +2539,45 @@ class ScanBody(Strict):
     own_shops: Optional[list[str]] = None
 
 
+def distinct_hits(scores, identities, limit):
+    """Rank all rows before truncating, keeping the winning SKU for each style/link."""
+    import numpy as np
+    seen, result = set(), []
+    for col in np.argsort(-np.asarray(scores), kind="stable"):
+        code = identities[col]
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        result.append(int(col))
+        if len(result) >= limit:
+            break
+    return result
+
+
+def jst_identity(key):
+    raw = str(key.get("style_code") or key.get("source_key") or "").strip()
+    return "" if raw.startswith("下架") else clean_style_code(raw)
+
+
+def link_identity(key):
+    return str(key.get("item_id") or key.get("source_key") or "").strip()
+
+
+def extra_hits(query, features, rows):
+    """Keep score and winning URL together. Only use a compatible auxiliary index."""
+    import numpy as np
+    if features is None or not rows:
+        return {}
+    if features.shape != (len(rows), query.size):
+        raise ValueError("聚水潭多图索引与当前向量不匹配")
+    hits = {}
+    for (style, url), score in zip(rows, features @ query):
+        code = jst_identity({"style_code": style})
+        if code and url and np.isfinite(score) and (code not in hits or score > hits[code][0]):
+            hits[code] = (float(score), url)
+    return hits
+
+
 @app.post("/api/opportunities/scan")
 def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current_user)):
     idx = load_index()
@@ -2633,13 +2673,12 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
 
     # 我店最近邻：单点 argmax 在文胸类目不稳定（整店风格相近时分数普遍偏高），
     # 所以多取几个，用"有多少个近邻都过线"作为可信度提示，不作为判定依据。
-    k_own = min(own_top_n, own_idx.size)
-    own_part = np.argpartition(-S_own, kth=k_own - 1, axis=1)[:, :k_own]
+    own_ids = [link_identity(keys[int(i)]) for i in own_idx]
+    own_part = np.array([distinct_hits(row, own_ids, max(5, own_top_n)) for row in S_own], dtype=np.int64)
+    k_own = own_part.shape[1]
+    if not k_own:
+        raise api_error(503, "INDEX_INCOMPLETE", "我店索引缺少链接 ID")
     own_scores_top = np.take_along_axis(S_own, own_part, axis=1)
-    o_order = np.argsort(-own_scores_top, axis=1)
-    own_part = np.take_along_axis(own_part, o_order, axis=1)
-    own_scores_top = np.take_along_axis(own_scores_top, o_order, axis=1)
-
     own_best = own_part[:, 0]
     own_best_score = own_scores_top[:, 0]
 
@@ -2663,23 +2702,12 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
     except Exception as _e:
         print(f"[warn] 聚水潭颜色融合跳过：{type(_e).__name__} {_e}")
 
-    # 多图最佳分：聚水潭一个款常有多张图（不同颜色/角度），跟市场图逐张比取最高。
-    # 只比主图会因为颜色不对掉分，明明有货也查不出来。
-    try:
-        _mV, _mK = jst_multi_index()
-        if False and _mV is not None and _mK:   # 2026-12-17 实验：多图无提升，停用（代码保留）
-            _by_style: dict[str, list[int]] = {}
-            for _ri, (_style, _url) in enumerate(_mK):
-                _by_style.setdefault(str(_style), []).append(_ri)
-            _sim_multi = M @ _mV.T                      # (市场款, 多图) 都是 L2 归一化
-            for _col, _gi in enumerate(jst_idx):
-                _rows = _by_style.get(str(keys[int(_gi)].get("style_code") or ""))
-                if not _rows:
-                    continue
-                S_jst[:, _col] = np.maximum(S_jst[:, _col], _sim_multi[:, _rows].max(axis=1))
-    except Exception as e:
-        print(f"[warn] 聚水潭多图加分跳过：{type(e).__name__} {e}")
-
+    # Only opt in after rebuilding the extra index with the same model.
+    multi_v, multi_keys = jst_multi_index() if oc.get("jst_use_multi", False) else (None, None)
+    jst_ids = [jst_identity(keys[int(i)]) for i in jst_idx]
+    if not any(jst_ids):
+        raise api_error(503, "INDEX_INCOMPLETE", "聚水潭索引缺少有效款号")
+    penalties = np.zeros(len(jst_ids), dtype="float32")
     # 聚水潭分级候选池（2026-12-11）：优先 MR 清晰款，低质小图仅在清晰池没货时兜底。
     # 小样本验证：限定清晰款后 Top1-Top2 分差中位 0→0.006，差<0.01 占比 82%→67%。
     # 不改模型/阈值，只给低质候选一个惩罚分，让它们默认不抢 Top1。
@@ -2688,10 +2716,8 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
         clear_idx, fallback_idx = load_pools(jst_idx, keys)
         if fallback_idx is not None and len(clear_idx):
             # 清晰池在 jst_idx 中的行位置
-            clear_pos = np.array([np.where(jst_idx == gi)[0][0] for gi in clear_idx], dtype=np.int64)
-            clear_best = S_jst[:, clear_pos].max(axis=1)   # 每条市场款在清晰池的最高分
-            low_pos = np.array([p for p in range(len(jst_idx)) if p not in set(clear_pos.tolist())],
-                               dtype=np.int64)
+            low_pos = np.flatnonzero(~np.isin(jst_idx, clear_idx))
+            penalties[low_pos] = jst_low_penalty
             # 低质图统一扣分：清晰款分接近时优先清晰款；
             # 清晰池完全没像的款，低质图即使扣了分仍高于它，自然兜底。
             # 例：清晰0.90 vs 低质0.92→扣后0.86，选清晰；清晰0.70 vs 低质0.85→扣后0.79，兜底生效。
@@ -2711,14 +2737,21 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
             _bg_cache[i] = v
         return v
 
-    # 2026-12-17：聚水潭一个款号常对应多个 SKU 行（同 style_code），前端按款号去重后
-    # 5 个原始候选可能只剩 3 个。先多取一些（4 倍，至少 20）再按款号去重取前 jst_top_n。
-    k_jst = min(max(jst_top_n * 4, 20), jst_idx.size)
-    jst_part = np.argpartition(-S_jst, kth=k_jst - 1, axis=1)[:, :k_jst]
-    jst_scores = np.take_along_axis(S_jst, jst_part, axis=1)
-    order = np.argsort(-jst_scores, axis=1)
-    jst_part = np.take_along_axis(jst_part, order, axis=1)
-    jst_scores = np.take_along_axis(jst_scores, order, axis=1)
+    jst_part, jst_scores, matched_urls = [], [], []
+    for query, row in zip(M, S_jst):
+        hits = extra_hits(query, multi_v, multi_keys)
+        urls = {}
+        if hits:
+            for col, code in enumerate(jst_ids):
+                hit = hits.get(code)
+                if hit and hit[0] - penalties[col] > row[col]:
+                    row[col] = hit[0] - penalties[col]
+                    urls[col] = hit[1]
+        cols = distinct_hits(row, jst_ids, jst_top_n)
+        jst_part.append(cols)
+        jst_scores.append(row[cols])
+        matched_urls.append([urls.get(c) or keys[int(jst_idx[c])].get("img_url") for c in cols])
+    k_jst = len(jst_part[0])
 
     # ---- C-RADIOv4 精排：对每条市场款的 Top1 我店候选重打分 ------------------
     # 纯 CPU 无法全量建 C-RADIO 索引（实测 90-180 分钟），所以只对 Top1 对精排：
@@ -2791,7 +2824,6 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
         thr_sim = fused_sim_thr if sc_radio is not None else sim_thr
         base_same = sc >= thr_same        # 纯阈值兜底（模型不可用时用它）
         jbest = round(float(jst_scores[n][0]), 4)
-        jk = keys[int(jst_idx[jst_part[n][0]])]
 
         # 标题复核：只在图分 Top20 里找，标题最像的那个。
         # 放在分档之前算，因为 0.85 以上要参与判定（2026-12-04 用 35 条人工判定验过：
@@ -2912,58 +2944,26 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
         priority = round(100 * heat * coef * able, 2)
 
         top_json = [
-            {"style_code": keys[int(jst_idx[jst_part[n][j]])].get("style_code"),
+            {"style_code": jst_ids[jst_part[n][j]],
              "source_key": keys[int(jst_idx[jst_part[n][j]])].get("source_key"),
-             "img_url": keys[int(jst_idx[jst_part[n][j]])].get("img_url"),
+             "img_url": matched_urls[n][j],
              "images": pics_of(keys[int(jst_idx[jst_part[n][j]])].get("style_code")),
              "score": round(float(jst_scores[n][j]), 4)}
             for j in range(k_jst)
         ]
-        # 按款号去重（同款多 SKU 只留分最高的一条），再取前 jst_top_n 个不同款
-        _seen = {}
-        for _t in top_json:
-            _code = clean_style_code(_t.get("style_code"))
-            _prev = _seen.get(_code)
-            if _prev is None or float(_t.get("score") or 0) > float(_prev.get("score") or 0):
-                _seen[_code] = _t
-        top_json = sorted(_seen.values(), key=lambda x: float(x.get("score") or 0), reverse=True)[:jst_top_n]
+
         own_top_json = [
             {"source_key": keys[int(own_idx[own_part[n][j]])].get("source_key"),
+             "shop_name": keys[int(own_idx[own_part[n][j]])].get("shop_name"),
              "item_id": keys[int(own_idx[own_part[n][j]])].get("item_id"),
              "style_code": keys[int(own_idx[own_part[n][j]])].get("style_code"),
              "title": keys[int(own_idx[own_part[n][j]])].get("item_name"),
              "img_url": keys[int(own_idx[own_part[n][j]])].get("img_url"),
              "score": round(float(own_scores_top[n][j]), 4)}
-            for j in range(k_own)
+            for j in range(min(k_own, 5))
         ]
 
-        # 同组合并：我店同一件货常开多个链接（不同颜色/不同标题），Top8 里会出现好几张几乎一样的图。
-        # 互相相似度 >= 0.96 的合并成一组，只留分数最高的那个做代表，并记 group_n。
-        # 这样运营看到的是「我店有 3 组最像的」，而不是「8 个候选里有 5 个是同一件」。
-        if len(own_top_json) > 1:
-            try:
-                g_idx = [int(own_idx[own_part[n][j]]) for j in range(k_own)]
-                GV = vecs[g_idx]
-                GS = blend_scores(zone_scores(GV, GV, idx), idx,
-                                  np.array(g_idx, dtype=np.int64), np.array(g_idx, dtype=np.int64))
-                used = [False] * k_own
-                merged = []
-                for a in range(k_own):
-                    if used[a]:
-                        continue
-                    used[a] = True
-                    grp = [own_top_json[a]]
-                    for b in range(a + 1, k_own):
-                        if not used[b] and float(GS[a, b]) >= 0.96:
-                            used[b] = True
-                            grp.append(own_top_json[b])
-                    if len(grp) > 1:
-                        grp[0]["group_n"] = len(grp)
-                        grp[0]["group_members"] = [g.get("source_key") for g in grp]
-                    merged.append(grp[0])
-                own_top_json = merged
-            except Exception:
-                pass      # 合并失败不影响主流程，保留原始 Top-N
+
 
         near_n = int((own_scores_top[n] >= thr_same).sum())
 
@@ -2981,7 +2981,7 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
             covered_by or None,
             json.dumps(own_top_json, ensure_ascii=False), near_n,
             round(tbest, 4), title_flag, title_json,
-            jk.get("style_code"), jk.get("img_url"), round(jbest, 4),
+            top_json[0]["style_code"], matched_urls[n][0], round(jbest, 4),
             json.dumps(top_json, ensure_ascii=False), r.get("est_list_date"),
             r.get("collected_at"),
             r.get("new_tier"), r.get("sales_raw"), r.get("pay_buyers"),
@@ -3480,24 +3480,10 @@ def jst_multi_index():
         return None, None
 
 
-def jst_multi_best(q) -> dict:
-    """每个聚水潭款在所有图片上的最高分 -> {款号: (分, 图URL)}。"""
-    V, keys = jst_multi_index()
-    if V is None or not keys:
-        return {}
-    sims = (V @ q).astype("float64")
-    best: dict[str, tuple[float, str]] = {}
-    for n, (style, url) in enumerate(keys):
-        s = float(sims[n])
-        cur = best.get(style)
-        if cur is None or s > cur[0]:
-            best[style] = (s, url)
-    return best
-
-
 @app.post("/api/calib/retrieve")
 def calib_retrieve(body: SearchBody, user: User = Depends(current_user)):
     """给定款 → 返回我店 Top5 + 聚水潭 Top5（带图带分），供运营点选真同款。"""
+    import numpy as np
     idx = load_index()
     if idx is None:
         raise api_error(503, "INDEX_NOT_READY", "索引未就绪")
@@ -3514,8 +3500,10 @@ def calib_retrieve(body: SearchBody, user: User = Depends(current_user)):
     JST_MULTI_N: dict[str, int] = {}
     for _style, _ in (_mK or []):
         JST_MULTI_N[str(_style)] = JST_MULTI_N.get(str(_style), 0) + 1
+    winning = {}
     for tag, st in (("own", "ods"), ("jst", "jst")):
         cand = [i for i, k in enumerate(keys) if k.get("source_type") == st and i != pos]
+        low_quality = set()
         # 聚水潭分级池：低质图扣分
         if st == "jst":
             try:
@@ -3525,26 +3513,27 @@ def calib_retrieve(body: SearchBody, user: User = Depends(current_user)):
                 if fb is not None:
                     clear_set = set(clear_idx.tolist())
                     low = np.array([p for p in range(len(ji)) if ji[p] not in clear_set], dtype=np.int64)
-                    sims[ji[low]] -= 0.02
+                    low_quality = set(ji[low].tolist())
             except Exception:
                 pass
-            # 多图最佳分（2026-12-14 运营要求）：这个款的其他图片（不同颜色/
-            # 不同角度）只要有一张更像我，就用那张的分。竞店一个款只有一张图，
-            # 聚水潭常有多张，只比主图会因为颜色不对而漏掉真同款。
             try:
-                mb = jst_multi_best(q)
+                mb = extra_hits(q, _mV, _mK)
                 for i in cand:
-                    hit = mb.get(str(keys[i].get("style_code") or ""))
+                    hit = mb.get(jst_identity(keys[i]))
                     if hit and hit[0] > float(sims[i]):
-                        sims[i] = hit[0]
-            except Exception:
-                pass
-        top = sorted(cand, key=lambda i: -float(sims[i]))[:5]
+                        sims[i], winning[i] = hit
+            except ValueError as exc:
+                print(f"[warn] {exc}")
+            for i in low_quality:
+                sims[i] -= 0.02
+        identity = jst_identity if st == "jst" else link_identity
+        top = [cand[c] for c in distinct_hits(sims[cand], [identity(keys[i]) for i in cand], 5)]
         out[tag] = [{"source_type": st, "source_key": str(keys[i].get("source_key")),
+                     "item_id": keys[i].get("item_id"), "shop_name": keys[i].get("shop_name"),
                      "style_code": keys[i].get("style_code"), "title": keys[i].get("item_name"),
-                     "img_url": enc_img_url(keys[i].get("img_url")) if keys[i].get("img_url") else "",
+                     "img_url": enc_img_url(winning.get(i) or keys[i].get("img_url") or ""),
                      "extra_n": JST_MULTI_N.get(str(keys[i].get("style_code") or ""), 0),
-                     "score": round(float(sims[i] + (0.02 if st == "jst" else 0)), 4)}
+                     "score": round(float(sims[i]), 4)}
                     for i in top]
     # ---- global + patch 融合（2026-12-15，离线 400 对 LR 拟合，5 折 OOF 0.829）----
     # 只在这个交互式检索里算（每次就 11 张图）；扫描路径不动。
