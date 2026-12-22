@@ -47,3 +47,10 @@ schema_structure.json
 # WorkBuddy 会话数据
 .wbapp_*/
 *.genie
+
+# 离线实验数据、图片包、临时快照与会话记忆
+offline_*/
+e2a_review/
+e1_bundle/
+*.zip
+.workbuddy/

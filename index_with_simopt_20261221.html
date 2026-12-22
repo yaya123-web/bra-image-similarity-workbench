@@ -1,0 +1,2947 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>天猫文胸选品工作台</title>
+<style>
+:root{
+  --bg:#f7f8f8; --card:#ffffff; --line:#e6e8e7; --line-strong:#d5d8d7;
+  --ink:#151817; --ink-2:#4a5250; --ink-3:#7c8583;
+  --accent:#171917; --accent-soft:#eef0ef;
+  --up:#c8342b; --up-bg:#fdf0ee; --down:#1f7a4d; --down-bg:#eef7f1;
+  --warn:#a26a00; --warn-bg:#fdf6e7; --info:#2a5db0; --info-bg:#eef2fb;
+  --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+svg{display:block}
+a{color:var(--info);text-decoration:none}
+
+/* 顶栏 */
+.topbar{
+  position:sticky; top:0; z-index:40; background:rgba(247,248,248,.86);
+  backdrop-filter:saturate(180%) blur(12px); border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1400px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.brand small{display:block;font-weight:400;color:var(--ink-3);font-size:11px;letter-spacing:.02em}
+.spacer{flex:1}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;
+  border:1px solid var(--line-strong);background:var(--card);font-size:12px;color:var(--ink-2);white-space:nowrap;
+}
+.chip b{font-weight:600;color:var(--ink)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--down);flex:none}
+.dot.bad{background:var(--up)}
+.dot.mid{background:var(--warn)}
+
+/* 页签 */
+.tabs{max-width:1400px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:0;background:transparent;
+  color:var(--ink-3);border-bottom:2px solid transparent;font-size:13.5px;font-weight:520;white-space:nowrap;
+}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:620}
+.tab .badge{
+  min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent-soft);
+  color:var(--ink-2);font-size:11px;display:inline-flex;align-items:center;justify-content:center
+}
+
+/* 主体 */
+main{max-width:1400px;margin:0 auto;padding:18px 20px 96px}
+.sec{margin-bottom:22px}
+.sec-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.sec-h h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.sec-h .n{color:var(--ink-3);font-weight:500;font-size:13px}
+.sec-h .spacer{flex:1}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:16px}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.stat{padding:15px 16px}
+.stat .k{color:var(--ink-3);font-size:12px;display:flex;align-items:center;gap:6px}
+.stat .v{font-size:26px;font-weight:660;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .sub{color:var(--ink-3);font-size:12px;margin-top:2px}
+
+/* 工具条 */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar>*{min-width:0}
+/* 机会点：口径说明折叠区，默认收起，避免顶部一排说明性 chip 喧宾夺主 */
+.opp-meta{margin:-6px 0 14px;font-size:11.5px;color:var(--ink-3)}
+.opp-meta summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;padding:3px 0;user-select:none}
+.opp-meta summary::-webkit-details-marker{display:none}
+.opp-meta summary::before{content:"ⓘ";font-size:12px}
+.opp-meta summary span{color:var(--ink-3);opacity:.75}
+.opp-meta summary:hover{color:var(--ink-2)}
+.opp-meta>div{display:flex;flex-direction:column;gap:4px;padding:8px 12px;margin-top:6px;background:var(--accent-soft);border-radius:8px;line-height:1.5}
+.field{
+  height:34px;border:1px solid var(--line-strong);border-radius:9px;background:var(--card);
+  padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px;
+  overflow:hidden;
+}
+.field input,.field select{border:0;outline:0;background:transparent;height:100%;min-width:0;max-width:100%}
+.field input[type=text],.field input[type=search]{width:150px}
+.field.grow{flex:1;min-width:200px}
+.field.grow input{width:100%}
+.field svg{flex:none;color:var(--ink-3)}
+.btn{
+  height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line-strong);
+  background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:530;
+}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.9}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.sm{height:28px;padding:0 9px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* 商品列表 */
+.rows{display:flex;flex-direction:column}
+.row{
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;
+  padding:11px 14px;border-bottom:1px solid var(--line);
+}
+.row:last-child{border-bottom:0}
+.thumb{
+  width:44px;height:44px;border-radius:9px;background:var(--accent-soft);object-fit:cover;flex:none;border:1px solid var(--line);
+}
+.thumb.lg{width:56px;height:56px;border-radius:11px}
+.t-title{font-size:13.5px;font-weight:540;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.t-sub{color:var(--ink-3);font-size:12px;margin-top:2px;display:flex;flex-wrap:wrap;gap:8px}
+.t-sub i{font-style:normal}
+.pill{
+  display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:11.5px;
+  background:var(--accent-soft);color:var(--ink-2);font-weight:520;white-space:nowrap;
+}
+.pill.up{background:var(--up-bg);color:var(--up)}
+.pill.ok{background:var(--down-bg);color:var(--down)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.info{background:var(--info-bg);color:var(--info)}
+.acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+
+/* 图片卡片墙 */
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+.pcard{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:var(--shadow);position:relative;display:flex;flex-direction:column;
+}
+.pcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(23,25,23,.14)}
+.pcard .imgbox{position:relative;aspect-ratio:1/1;background:var(--accent-soft);overflow:hidden}
+.pcard .imgbox img{width:100%;height:100%;object-fit:cover}
+.pcard .selbox{position:absolute;left:8px;top:8px;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.92);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center}
+.pcard.sel .selbox{background:var(--accent);border-color:var(--accent);color:#fff}
+.pcard .src{position:absolute;right:8px;top:8px;background:rgba(17,24,39,.72);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
+.pcard .body{padding:9px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1}
+.pcard .nm{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}
+.pcard .meta{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.price{color:var(--up);font-weight:620}
+.price::before{content:"¥";font-size:.86em;margin-right:1px}
+
+/* 空态 / 加载 */
+.empty{padding:44px 20px;text-align:center;color:var(--ink-3)}
+.empty svg{margin:0 auto 10px;color:var(--line-strong)}
+.empty b{display:block;color:var(--ink-2);font-weight:600;margin-bottom:4px}
+.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,#eef0ef,#f6f7f7,#eef0ef);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* 分页 */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;color:var(--ink-3);font-size:12.5px;flex-wrap:wrap}
+.pager .gl{display:flex;gap:6px}
+
+/* 批量条 */
+.batchbar{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;
+  background:rgba(23,25,23,.96);color:#fff;border-radius:14px;padding:9px 12px;
+  display:flex;align-items:center;gap:8px;box-shadow:0 12px 32px rgba(16,24,40,.24);max-width:calc(100% - 24px);
+  flex-wrap:wrap;justify-content:center;
+}
+.batchbar .n{font-size:13px;opacity:.86;margin-right:2px}
+.batchbar .btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;height:30px}
+.batchbar .btn:hover{background:rgba(255,255,255,.2)}
+.batchbar .btn.w{background:#fff;color:#171917}
+
+/* 抽屉 / 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(17,24,39,.36);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.mask.center{align-items:center}
+.sheet{
+  background:var(--card);width:min(560px,100%);max-height:88vh;overflow:auto;
+  border-radius:18px 18px 0 0;padding:18px 18px 22px;box-shadow:0 -8px 40px rgba(16,24,40,.18);
+}
+.mask.center .sheet{border-radius:16px;padding:20px}
+.sheet h3{margin:0 0 4px;font-size:16px;font-weight:650}
+.sheet .hint{color:var(--ink-3);font-size:12.5px;margin-bottom:14px}
+.rowform{display:flex;flex-direction:column;gap:12px}
+.lab{font-size:12.5px;color:var(--ink-2);font-weight:560;display:flex;justify-content:space-between;align-items:center}
+.lab em{font-style:normal;color:var(--up);font-size:11.5px}
+.inp,textarea.inp{
+  width:100%;border:1px solid var(--line-strong);border-radius:9px;padding:9px 11px;background:var(--card);outline:0;
+}
+.inp:focus,textarea.inp:focus{border-color:var(--ink-3);box-shadow:0 0 0 3px rgba(23,25,23,.06)}
+textarea.inp{min-height:70px;resize:vertical;line-height:1.5}
+
+/* 评分卡 */
+.scores{display:flex;flex-direction:column;gap:10px}
+.srow{display:grid;grid-template-columns:70px 1fr 28px;gap:10px;align-items:center}
+.srow .sl{font-size:12.5px;color:var(--ink-2)}
+.srow .sv{text-align:right;font-weight:620;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:20px}
+
+/* 提示 */
+.toast{
+  position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99;
+  background:#171917;color:#fff;padding:9px 15px;border-radius:10px;font-size:13px;
+  box-shadow:0 10px 30px rgba(16,24,40,.2);opacity:0;pointer-events:none;transition:.18s;
+  max-width:min(560px,calc(100% - 32px));
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(4px)}
+.toast.err{background:#8f241c}
+
+/* 图片放大：点缩略图看大图，用来核对是不是同一个款 */
+#lb{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;
+  padding:26px;background:rgba(12,15,14,.84);cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:94vw;max-height:86vh;object-fit:contain;border-radius:10px;
+  background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+#lb .cap{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#fff;
+  font-size:12.5px;line-height:1.6;opacity:.82;padding:0 26px}
+#lb .x{position:absolute;top:16px;right:18px;width:36px;height:36px;border:0;border-radius:50%;
+  background:rgba(255,255,255,.15);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#lb .x:hover{background:rgba(255,255,255,.26)}
+img.zoomable{cursor:zoom-in}
+
+
+/* 机会点：市场款 / 我店最像 / 聚水潭可做款 三栏 */
+.opp{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.opp-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:flex-start}
+/* 机会点对比区：三张图并排，图要足够大才看得出杯型/承托/肩带的差别。
+   46px 缩略图根本没法判同款 —— 运营反馈「都不沾边」有一半是这个原因。 */
+.opp-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+/* 中等屏三栏放不下时缩紧间距与字号，给图留空间，不轻易折行 */
+@media (min-width:761px) and (max-width:1180px){
+  .opp-flow{gap:7px}
+  .own-grid,.jst-grid{gap:4px}
+  .og-item b,.jst-grid .jg b{font-size:9.5px}
+  .jst-grid .jg span{font-size:9px}
+  .opp-col .cl{font-size:10.5px}
+}
+.opp-col{min-width:0;display:flex;flex-direction:column}
+.opp-col .cl{font-size:11.5px;color:var(--ink-3);margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.opp-col .clsub{font-size:10.5px;background:var(--accent-soft);color:var(--ink-3);padding:1px 6px;border-radius:5px}
+.opp-item{display:flex;flex-direction:column;gap:7px;min-width:0}
+/* 三栏图：固定高度保证视觉等大，但用 contain 完整显示 ——
+   cover 会把竖版模特图上下裁掉一半（运营反馈"图都放不出来"）。
+   contain 后用统一白底 + 细边框，留白看起来是设计而不是缺图。 */
+.opp-item>img{width:100%;height:200px;object-fit:contain;border-radius:10px;
+  border:1px solid var(--line);flex:none;background:#fff}
+/* 我店栏：5 张候选图统一上3下2 网格，无文字块；分数贴在图上，干净按相似度对比 */
+.own-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.og-item{position:relative;min-width:0}
+.og-item img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;
+  border:1px solid var(--line);background:#fff}
+.og-item.first img{border:2px solid var(--accent)}
+.og-item b{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.62);color:#fff;
+  font-size:10px;font-weight:600;padding:1px 5px;border-radius:5px;font-variant-numeric:tabular-nums}
+.opp-item .t{min-width:0;font-size:12.5px;line-height:1.4}
+.opp-item .t .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.opp-item .t .m{color:var(--ink-3);font-size:11.5px;margin-top:2px}
+.opp-item .nmatch{flex:1;min-width:0;padding:9px 11px;border:1px dashed var(--line);border-radius:10px;background:var(--accent-soft)}
+.opp-item .nm-t{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.opp-item .nm-s{font-size:11.5px;color:var(--ink-3);margin-top:3px;line-height:1.45}
+.pill.judge{background:var(--warn-bg);color:var(--warn)}
+.jst-also{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}
+.jst-also img{width:30px;height:30px;border-radius:6px;object-fit:cover;border:1px solid var(--line);background:var(--accent-soft);flex:none}
+.jst-also span{font-size:11px;color:var(--ink-3)}
+.scorebar{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.scorebar .bar{width:34px;height:5px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.scorebar .bar i{display:block;height:100%;background:var(--accent)}
+.opp-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;padding:0 12px;height:32px;font-size:12.5px;color:var(--ink-2)}
+.seg button.on{background:var(--accent);color:#fff}
+.jst-more{font-size:11.5px;color:var(--ink-3);margin-top:4px}
+/* 多条相似款：横向小图带。运营要「还有其他相似款一并显示出来」，
+   30px 的小图标看不出款式，这里给 62px 并带上分数，一屏能扫 4~5 个。 */
+/* 我店候选 Top2-5：和聚水潭栏「一样大小」——4列正方形网格，方便按相似度直接对比两栏 */
+.more-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}
+.more-strip .ms{min-width:0;text-align:center}
+.more-strip .ms img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;
+  border:1px solid var(--line);background:#fff}
+.more-strip .ms b{display:block;font-size:10px;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.more-strip .ms span{display:block;font-size:9px;color:var(--ink-3);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.more-strip .ms.miss img{border-style:dashed;opacity:.5}
+/* 聚水潭栏：5 个候选等大网格。原来主图 206px + 小图 62px，会让人误以为主图那个款最重要 */
+.jst-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.jst-grid .jg{min-width:0}
+.jst-grid .jg img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;
+  border:1px solid var(--line);background:#fff;display:block}
+.jst-grid .jg b{display:block;font-size:10.5px;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.jst-grid .jg span{display:block;font-size:9.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jst-grid .jg i{display:block;font-style:normal;font-size:9px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+@media (max-width:760px){.jst-grid{gap:5px}}
+/* 已判记录行：两图 + 文字 + 按钮组，四列 */
+.ch-row{display:grid;grid-template-columns:56px 56px minmax(0,1fr) auto;gap:10px;
+  align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ch-row:last-child{border-bottom:0}
+.ch-row .acts{display:flex;gap:6px;flex:none}
+.ch-row .acts .btn{white-space:nowrap}
+.ch-row img{width:56px;height:56px;border-radius:8px;object-fit:contain;background:#fff;
+  border:1px solid var(--line);display:block}
+@media (max-width:760px){
+  .ch-row{grid-template-columns:48px 48px minmax(0,1fr);gap:8px}
+  .ch-row img{width:48px;height:48px}
+  .ch-row .acts{grid-column:1/-1;justify-content:flex-end;margin-top:4px}
+}
+.jst-code{margin-top:2px;font-size:11px;color:var(--ink-3)}
+
+.calib-pair{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}
+.calib-pair .imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.calib-pair .imgs>div{min-width:0}
+.calib-pair .imgs img{width:100%;aspect-ratio:1/1;max-height:200px;object-fit:contain;
+  border-radius:10px;border:1px solid var(--line);background:#fff;display:block}
+.calib-pair .side{font-size:11px;color:var(--ink-3);margin-bottom:4px}
+.calib-pair .ttl{font-size:11.5px;color:var(--ink-2);line-height:1.45;margin-top:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.calib-pair .foot{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.calib-pair .foot .sc{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .calib-pair .imgs img{max-height:none;border-radius:8px}
+  .calib-pair .ttl{-webkit-line-clamp:3}
+}
+.jst-code b{color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+@media (max-width:760px){
+  .more-strip{gap:4px}
+  .more-strip .ms b{font-size:9.5px}
+  .more-strip .ms span{display:none}
+}
+
+/* 表格化键值 */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12.5px}
+.kv dt{color:var(--ink-3)}
+.kv dd{margin:0;color:var(--ink)}
+
+@media (max-width:820px){
+  .topbar-in{padding:8px 14px;gap:8px;flex-wrap:wrap}
+  .topbar-in .spacer{display:none}
+  .brand{min-width:0;flex:1}
+  .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #whoChip{order:3}
+  #btnToken{order:4;margin-left:auto}
+  .chip{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+  main{padding:14px 12px 110px}
+  .tabs{padding:0 12px}
+  .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g2{grid-template-columns:1fr}
+  /* 必须写 minmax(0,1fr)：裸 1fr 的最小尺寸是 min-content，
+     分段控件/长 chip 会把整页撑宽，导致右侧内容被裁掉 */
+  .bar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  /* 候选池：搜索占一行，状态下拉+筛选并排，导出单独一行（省首屏高度） */
+  .bar.candbar{grid-template-columns:minmax(0,1fr) auto}
+  .bar.candbar .field:first-child,
+  .bar.candbar #dExp{grid-column:1/-1}
+  .bar .field,.bar .btn{width:100%;justify-content:space-between}
+  .bar .spacer{display:none}
+  .field input,.field select{width:100%}
+  .field.grow{min-width:0}
+  #cKw,#fDates{grid-column:1/-1}
+  .row{grid-template-columns:40px minmax(0,1fr);gap:10px}
+  .row .acts{grid-column:1/-1;justify-content:flex-start}
+  /* 机会点：市场 vs 我店是主对比，窄屏两栏并排；聚水潭图换到下一行，
+     否则三栏并排会让第三张图被裁掉半边，看不到完整款型 */
+  .opp{overflow:hidden}
+  .opp-flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+  .opp-col,.opp-item{min-width:0}
+  .opp-item>img{width:100%;max-width:100%;min-width:0;height:150px;border-radius:8px}
+  .opp-item .t{font-size:11px}
+  .opp-item .t .m{font-size:10.5px}
+  .opp-item .t .n{-webkit-line-clamp:2}
+  .opp-col .cl{font-size:10.5px}
+  .opp-h{grid-template-columns:minmax(0,1fr);gap:10px}
+  /* 机会点筛选栏：默认 1 列会把首屏吃满，改成两列紧凑排 */
+  .bar.oppbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+  .bar.oppbar>.chip{grid-column:1/-1;justify-content:center;height:auto;padding:5px 8px}
+  .bar.oppbar>.seg{grid-column:1/-1}
+  .bar.oppbar>.field{justify-content:space-between}
+  .bar.oppbar>.field input{width:52px}
+  .opp-h .acts{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+  .opp-col .cl{flex-wrap:wrap;gap:4px}
+  .seg{width:100%;overflow-x:auto}
+  .seg button{white-space:nowrap;padding:0 9px;flex:1 0 auto}
+  .bar .field{flex-wrap:wrap;gap:6px}
+  .bar .field>span{white-space:nowrap;flex:none}
+  .bar .field input{width:56px}
+  .bar .seg{grid-column:1/-1}
+  .batchbar{bottom:10px;border-radius:12px;padding:8px}
+  .stat .v{font-size:22px}
+  .brand small{display:none}
+  .pcard .nm{min-height:0}
+  main{padding-bottom:120px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12c0-3 2-5 5-5 2 0 3 1 4 2 1-1 2-2 4-2 3 0 5 2 5 5"/>
+        <path d="M3 12c0 3 2 5 5 5 2 0 3-1 4-3 1 2 2 3 4 3 3 0 5-2 5-5"/>
+      </svg>
+      <span>选品工作台<small>天猫 · 文胸类目</small></span>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip" id="connChip"><span class="dot mid"></span><span id="connText">未连接</span></span>
+    <span class="chip" id="whoChip" hidden><b id="whoName"></b><span id="whoKey"></span></span>
+    <button class="btn ghost sm" id="btnToken" title="设置访问令牌">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9 3 3-3 3-2-2-2 2"/></svg>
+      访问令牌
+    </button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-view="opp">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      机会点识别
+    </button>
+    <button class="tab" data-view="guide" title="数据从哪来、在哪找、怎么操作">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5"/><path d="M12 17h.01"/></svg>
+      使用说明
+    </button>
+    <button class="tab" data-view="new">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16v13H4z"/><path d="M4 7l2-3h12l2 3"/><path d="M9 12h6"/></svg>
+      上新监控
+    </button>
+    <button class="tab" data-view="diff">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v18"/><path d="M5 8l-3 4 3 4"/><path d="M19 8l3 4-3 4"/></svg>
+      差异池<span class="badge" id="badgeDiff" hidden>0</span>
+    </button>
+    <button class="tab" data-view="cand">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16v4H4z"/><path d="M4 14h10v4H4z"/><path d="M17 14h3"/></svg>
+      候选池<span class="badge" id="badgeCand" hidden>0</span>
+    </button>
+    <button class="tab" data-view="simopt" title="相似度优化与训练准入">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
+      相似度优化
+    </button>
+    <button class="tab" data-view="tools">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      店铺缺口 · 校准
+    </button>
+  </nav>
+</div>
+
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<div id="layer"></div>
+<div id="lb" role="dialog" aria-label="图片预览">
+  <img alt="">
+  <div class="cap"></div>
+  <button class="x" id="lbX" aria-label="关闭">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</div>
+
+<script>
+"use strict";
+/* ============================ 基础工具 ============================ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = (n) => (n == null || n === "") ? "-" : Number(n).toLocaleString("zh-CN");
+const money = (n) => (n == null || n === "") ? "-" : Number(n).toFixed(2).replace(/\.00$/, "");
+// 向下取整到 1 位：0.9195 显示 91.9% 而不是 92.0%，
+// 否则会出现「显示 92.0% 却被判成相似款」这种看起来算错了的情况
+const pct = (n) => n == null ? "-" : (Math.floor(Number(n) * 1000) / 10).toFixed(1) + "%";
+
+const ICON = {
+  search:'<path d="M11 19a8 8 0 108 8"/>'.replace("108 8","0 0 0-8-8 8 8 0 000 16z"), // 占位
+};
+function svg(paths, size){
+  size = size || 15;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+const I = {
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  refresh: svg('<path d="M20 11A8 8 0 006 6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0014 5l2-2"/><path d="M20 20v-4h-4"/>'),
+  dl: svg('<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>'),
+  check: svg('<path d="M20 6L9 17l-5-5"/>'),
+  plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  star: svg('<path d="M12 4l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17.4 6.8 20.2l1-5.9L3.5 10.2l5.9-.8z"/>'),
+  eye: svg('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>'),
+  shoot: svg('<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6l1.5-2h5L16 6"/><circle cx="12" cy="13" r="3.4"/>'),
+  box: svg('<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4"/><path d="M12 11v10"/>'),
+  close: svg('<path d="M6 6l12 12"/><path d="M18 6L6 18"/>'),
+  empty: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/>', 34),
+  chart: svg('<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/>', 34),
+};
+const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#eceeed"/><path d="M40 56c0-9 5-14 12-14 5 0 7 3 8 5 1-2 3-5 8-5 7 0 12 5 12 14" stroke="#9aa3a0" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M40 60c0 9 5 14 12 14 4 0 7-2 8-7 1 5 4 7 8 7 7 0 12-5 12-14" stroke="#9aa3a0" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M34 84h52" stroke="#c9cfcd" stroke-width="2" stroke-linecap="round"/></svg>'
+);
+
+const SRC_NAME = { comp:"竞店", rank:"生意参谋", search:"搜索", jst:"聚水潭", ods:"我店", watch:"上新监控" };
+const srcName = (t) => SRC_NAME[t] || t || "-";
+
+
+/* ============================ 状态与请求 ============================ */
+// 深链形如 #opp?title_flag=suspected&sort=own_score_desc，必须在第一次 render
+// 之前解析掉——否则 render 里的 history.replaceState 会把 query 抹掉。
+const INIT_HASH = location.hash.replace("#","");
+const INIT_VIEW = (INIT_HASH.split("?")[0] || "");
+const INIT_Q = new URLSearchParams(INIT_HASH.split("?")[1] || "");
+const S = {
+  simRuleEnabled: localStorage.getItem("wb_sim_rule_enabled") !== "0",
+  token: localStorage.getItem("wb_token") || "",
+  me: null, cfg: null,
+  // 默认落在机会点识别（汇总看板已删除）
+  view: ["new","cand","opp","diff","tools","guide","simopt"].includes(INIT_VIEW) ? INIT_VIEW : "opp",
+  oppF: {
+    run_id:"", run:null, page:1, status:"",
+    view: INIT_Q.get("view") === "shop" ? "shop" : "type",
+    shop: INIT_Q.get("shop") || "",
+    level: INIT_Q.get("level") || "",
+    src: INIT_Q.get("src") || "",   // 市场来源：comp竞店爆款 / rank生意参谋 / search竞店新品
+    // 默认「全部」+ 分数降序：运营从第 1 条往下顺着看，前 4.8% 是确定的同款，
+    // 到混合带自己判断看到哪里停。不再用档位把人挡在门外。
+    type: INIT_Q.get("type") !== null ? INIT_Q.get("type") : "",
+    sort: INIT_Q.get("sort") || "own_score_desc",
+    min_score: INIT_Q.get("min") || "",
+    max_score: INIT_Q.get("max") || "",
+    title_flag: INIT_Q.get("title_flag") || "",
+  },
+  shopGap: null,
+  calib: null,        // 校准视图数据：{items, summary}
+  calibBy: "spread",  // spread=分层抽样；undo=看已判
+  newF: { page:1, date_from:"", date_to:"", is_hit:"", is_processed:"", keyword:"", include_offline:false },
+  compF: { page:1, source_type:"rank,search", keyword:"", shop_name:"", price_min:"", price_max:"", sales_min:"", sort:"sales_desc", watch_status:"all" },
+  candF: { page:1, status:"", keyword:"" },
+  picked: new Set(),
+};
+
+function toast(msg, isErr){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast on" + (isErr ? " err" : "");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = "toast"; }, isErr ? 4200 : 2200);
+}
+
+async function api(path, opts){
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  if (opts.body && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  const res = await fetch("/api" + path, Object.assign({}, opts, { headers }));
+  let data = null;
+  const txt = await res.text();
+  try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = { raw: txt }; }
+  if (!res.ok){
+    const msg = (data && data.error && data.error.message) || ("请求失败 " + res.status);
+    const err = new Error(msg);
+    err.code = data && data.error && data.error.code;
+    err.details = data && data.error && data.error.details;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function setConn(ok, text){
+  $("#connChip").innerHTML = `<span class="dot ${ok ? "" : "bad"}"></span><span>${esc(text)}</span>`;
+}
+
+/* ============================ 令牌弹窗 ============================ */
+function openTokenModal(){
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask center" id="m">
+    <div class="sheet" style="width:min(440px,100%)">
+      <h3>访问令牌</h3>
+      <div class="hint">令牌由服务端 config.yaml 的 auth.tokens 配置。服务端据此推导 owner_id，页面上不能、也不需要填运营身份。</div>
+      <div class="rowform">
+        <div>
+          <div class="lab">Bearer Token</div>
+          <input class="inp" id="tk" type="password" placeholder="粘贴访问令牌" value="${esc(S.token)}" autocomplete="off">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" id="tkCancel">取消</button>
+          <button class="btn primary" id="tkSave">保存并连接</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  $("#tk").focus();
+  $("#tkCancel").onclick = () => layer.innerHTML = "";
+  $("#tkSave").onclick = async () => {
+    S.token = $("#tk").value.trim();
+    localStorage.setItem("wb_token", S.token);
+    layer.innerHTML = "";
+    await boot(true);
+  };
+}
+
+/* ============================ 启动 ============================ */
+async function boot(force){
+  try {
+    S.me = await api("/me");
+    S.cfg = await api("/system/config");
+    try { S.dates = await api("/system/data-dates"); } catch(e) {}
+    setConn(true, "已连接");
+    $("#whoChip").hidden = false;
+    $("#whoName").textContent = S.me.display_name;
+    $("#whoKey").textContent = "· " + S.me.owner_key;
+    render();
+    loadBadges();
+  } catch (e){
+    setConn(false, e.status === 401 ? "未授权" : "连接失败");
+    if (e.status === 401 && (force || !S.token)) { openTokenModal(); return; }
+    $("#app").innerHTML = errState(e);
+  }
+}
+
+function errState(e){
+  return `<div class="card empty" style="margin-top:40px">
+    ${I.empty}
+    <b>${esc(e.message || "加载失败")}</b>
+    <div>${e.code ? "错误码：" + esc(e.code) : ""}</div>
+    <div style="margin-top:14px"><button class="btn" onclick="boot(true)">重试</button></div>
+  </div>`;
+}
+
+async function loadBadges(){
+  try {
+    const t = await api("/today");
+    const n = (t.due_checks.count || 0) + (t.pending_candidates.count || 0) + (t.new_products.count || 0);
+    const c = await api("/candidates?status=pending&page_size=1");
+    const b2 = $("#badgeCand"); b2.hidden = !c.total; b2.textContent = c.total;
+    try {
+      const df = await api("/rank-diff?status=new&page_size=1");
+      const b3 = $("#badgeDiff"); if (b3){ b3.hidden = !df.total; b3.textContent = df.total; }
+    } catch(e){ /* 差异池徽标失败不影响主流程 */ }
+  } catch(e){ /* 徽标失败不影响主流程 */ }
+}
+
+/* ============================ 路由 ============================ */
+function render(){
+  if (location.hash.replace("#","") !== S.view) history.replaceState(null, "", "#" + S.view);
+  // 每个视图对应一个页签（机会点识别已是主入口，不再映射）
+  $$(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === S.view));
+  const app = $("#app");
+  app.innerHTML = `<div class="card pad"><div class="skel" style="width:38%"></div><div class="skel" style="width:70%;margin-top:10px"></div></div>`;
+  // 「今天要处理」已下线：它不是独立业务模块，内容在上新监控/候选池/机会点里都有。
+  const fn = { new: viewNew, cand: viewCand,
+               opp: viewOpp, diff: viewDiff, tools: viewTools, guide: viewGuide, simopt: viewSimilarityOptimization }[S.view] || viewOpp;
+  fn().catch(e => { app.innerHTML = errState(e); });
+}
+
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest(".tab");
+  if (!b) return;
+  S.view = b.dataset.view;
+  render();
+});
+
+/* ---- 图片放大 ----
+   判同款最终还是要人眼看图，所以任何商品图都点得开。
+   占位图（data: 开头的 svg）和小于 80px 的小图标不放大，避免误触。 */
+function isZoomable(img){
+  const src = img.currentSrc || img.src || "";
+  if (!src || src.startsWith("data:")) return false;
+  if (img.dataset.nolb) return false;
+  return (img.naturalWidth || 0) >= 80;
+}
+function openLb(src, cap){
+  const lb = $("#lb");
+  if (!lb) return;
+  lb.querySelector("img").src = src;
+  lb.querySelector(".cap").textContent = cap || "";
+  lb.classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+function closeLb(){
+  const lb = $("#lb");
+  if (!lb) return;
+  lb.classList.remove("on");
+  lb.querySelector("img").src = "";
+  document.body.style.overflow = "";
+}
+document.addEventListener("mouseover", (e) => {
+  const img = e.target.closest && e.target.closest("img");
+  if (!img || img.classList.contains("zoomable")) return;
+  if (isZoomable(img)) img.classList.add("zoomable");
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest("#lb")) { closeLb(); return; }
+  const img = e.target.closest && e.target.closest("img");
+  if (!img || !isZoomable(img)) return;
+  // 图片在某个可点击元素里（按钮/链接）时不劫持，避免破坏原交互
+  if (img.closest("button, a[href], [data-flow], [data-ost], [data-hv]")) return;
+  e.preventDefault();
+  // 标题：图自带 data-cap 优先（我店候选栏删了文字块），否则从所属卡片找
+  const own = img.dataset.cap;
+  const holder = img.closest(".opp-col, .opp-h, .opp, .pcard, .row, .card");
+  const capEl = holder && holder.querySelector(".n, .t-title, .src, .name");
+  openLb(img.currentSrc || img.src, own || (capEl ? capEl.textContent.trim() : ""));
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLb(); });
+
+window.addEventListener("hashchange", () => {
+  const v = location.hash.replace("#", "").split("?")[0];
+  if (v && v !== S.view && ["new","cand","opp","tools","guide"].includes(v)) { S.view = v; render(); }
+});
+
+/* ============================ 视图：今天要处理 ============================ */
+async function viewToday(){
+  const t = await api("/today");
+  const oppCount = (t.opportunities && t.opportunities.count) || 0;
+  const total = t.new_products.count + t.due_checks.count + t.fast_growth.count
+              + t.pending_candidates.count + oppCount;
+  const app = $("#app");
+  const card = (title, count, items, tpl, note) => `
+    <section class="sec">
+      <div class="sec-h"><h2>${title}</h2><span class="n">${count} 项</span><div class="spacer"></div>
+        <button class="btn ghost sm" data-go="${tpl.go}">查看全部</button></div>
+      ${count === 0 ? `<div class="card empty">${I.empty}<b>暂无待处理</b><div>${esc(note || "")}</div></div>`
+        : `<div class="card rows">${items.map(tpl.item).join("")}</div>`}
+    </section>`;
+
+  app.innerHTML = `
+    <section class="sec">
+      <div class="grid g4">
+        <div class="card stat" data-goto="new" style="cursor:pointer" title="点击进入上新监控"><div class="k">近 ${nf(t.new_products.window_days || 7)} 天新上款 →</div><div class="v">${nf(t.new_products.count)}</div><div class="sub">点击进入上新监控</div></div>
+        <div class="card stat"><div class="k">到期该排查</div><div class="v">${nf(t.due_checks.count)}</div><div class="sub">超过 15 天未复查</div></div>
+        <div class="card stat"><div class="k">近 7 天涨得快</div><div class="v">${nf(t.fast_growth.count)}</div><div class="sub">竞店销量增量靠前</div></div>
+        <div class="card stat" data-goto="cand" style="cursor:pointer" title="点击进入候选池"><div class="k">候选池待决策 →</div><div class="v">${nf(t.pending_candidates.count)}</div><div class="sub">点击进入候选池</div></div>
+        <div class="card stat"><div class="k">待跟进机会点</div><div class="v">${nf(oppCount)}</div><div class="sub">市场爆款 × 我店无同款</div></div>
+      </div>
+    </section>
+
+${card("到期该排查的竞品", t.due_checks.count, t.due_checks.items, { go:"comp", item: r => `
+      <div class="row">
+        <img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.img_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+        <div><div class="t-title">${esc(r.shop_name || "")} · ${esc(r.item_id || "")}</div>
+          <div class="t-sub"><i>上次采集 ${esc(r.last_collected_at || "-")}</i><i>下次排查 ${esc(r.next_check_date || "-")}</i></div></div>
+        <div class="acts">${r.is_overdue ? '<span class="pill up">已逾期</span>' : '<span class="pill warn">今日到期</span>'}
+          <button class="btn sm" data-check-done="1" data-st="${esc(r.source_type)}" data-sk="${esc(r.source_key)}">标记已排查</button></div>
+      </div>`}, "")}
+
+    ${card("近 7 天涨得快的竞品", t.fast_growth.count, t.fast_growth.items, { go:"comp", item: r => {
+      const d = (r.cur_sales || 0) - (r.min_sales || 0);
+      return `<div class="row">
+        <img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.img_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+        <div><div class="t-title">${esc(r.item_title || r.item_id)}</div>
+          <div class="t-sub"><i>${esc(r.shop_name || "")}</i><i>当前销量 ${nf(r.cur_sales)}</i><i>${gdDays()} 天前 ${nf(r.min_sales)}</i></div></div>
+        <div class="acts"><span class="pill up">+${nf(d)}</span></div>
+      </div>`; }}, t.fast_growth.note || "近 " + gdDays() + " 天没有明显加速的款")}
+
+    ${oppCount === 0 ? `<section class="sec"><div class="sec-h"><h2>机会点识别</h2><span class="n">0 项</span><div class="spacer"></div>
+        <button class="btn ghost sm" data-go="opp">去扫描</button></div>
+      <div class="card empty">${I.empty}<b>${esc((t.opportunities && t.opportunities.note) || "还没有可跟进的机会点")}</b>
+      <div>机会点 = 市场爆款 × 我店没有同款 × 聚水潭有可做款</div></div></section>`
+      : `<section class="sec"><div class="sec-h"><h2>机会点识别</h2><span class="n">${oppCount} 项待跟进</span>
+          <div class="spacer"></div><button class="btn ghost sm" data-go="opp">查看全部</button></div>
+        <div class="card rows">${t.opportunities.items.map(r => `
+          <div class="row">
+            <img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.market_img_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+            <div><div class="t-title">${esc(r.market_title || r.market_item_id)}</div>
+              <div class="t-sub"><i>${esc(r.market_shop_name || "")}</i>
+                <i>我店最像 ${pct(r.own_best_score)}</i>
+                <i>聚水潭 ${esc(r.jst_best_style_code || "无")} ${r.jst_best_score == null ? "" : pct(r.jst_best_score)}</i></div></div>
+            <div class="acts">
+              <span class="pill ${r.opportunity_type === "blank" ? "up" : "warn"}">${esc(({blank:"完全空白",high_similar:"高度相似",weak_similar:"弱相似",already_covered:"已有同款"})[r.opportunity_type] || r.opportunity_type)}</span>
+              <span class="pill">优先级 ${r.priority_score == null ? "-" : Math.round(r.priority_score)}</span>
+            </div>
+          </div>`).join("")}</div></section>`}
+
+        <div class="pager" style="justify-content:center;color:var(--ink-3);font-size:12px">
+      共 ${total} 项待处理 · 数据来自聚水潭与市场竞品表，只读
+    </div>`;
+
+  app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.view = b.dataset.go; render(); });
+  app.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => {
+    // 「今天要处理」的统计卡直接跳到对应模块，不再在汇总页重复列一遍明细
+    S.view = b.dataset.goto; S.oppF.view = "type"; render();
+  });
+  app.querySelectorAll("[data-check-done]").forEach(b => b.onclick = async () => {
+    try {
+      await api("/competitors/batch", { method:"POST", body: JSON.stringify({
+        items:[{ source_type:b.dataset.st, source_key:b.dataset.sk }], action:"check_done" }) });
+      toast("已标记，下次排查日已顺延");
+      render(); loadBadges();
+    } catch(e){ toast(e.message, true); }
+  });
+}
+
+function gdDays(){ return (S.cfg && S.cfg.watch && S.cfg.watch.growth_days) || 7; }
+
+/* ============================ 视图：上新监控 ============================ */
+async function viewNew(){
+  const f = S.newF;
+  const q = new URLSearchParams({ page:f.page, page_size:20,
+    date_from:f.date_from, date_to:f.date_to, keyword:f.keyword,
+    include_offline: f.include_offline ? "true" : "false" });
+  if (f.is_hit) q.set("is_hit", f.is_hit);
+  if (f.is_processed) q.set("is_processed", f.is_processed);
+  const d = await api("/new-products?" + q.toString());
+
+  $("#app").innerHTML = `
+    <div class="bar">
+      <div class="field">${I.search}<input type="search" id="fKw" placeholder="款号 / 供应商 / 品牌" value="${esc(f.keyword)}"></div>
+      <div class="field" id="fDates"><span>最近更新</span><input type="date" id="fFrom" value="${esc(f.date_from)}"><span>至</span><input type="date" id="fTo" value="${esc(f.date_to)}"></div>
+      <div class="field"><select id="fHit"><option value="">爆款(全部)</option><option value="true"${f.is_hit==="true"?" selected":""}>只看爆款</option><option value="false"${f.is_hit==="false"?" selected":""}>排除爆款</option></select></div>
+      <div class="field"><select id="fProc"><option value="">处理(全部)</option><option value="false"${f.is_processed==="false"?" selected":""}>未处理</option><option value="true"${f.is_processed==="true"?" selected":""}>已处理</option></select></div>
+      <label class="field" style="cursor:pointer"><input type="checkbox" id="fOff"${f.include_offline?" checked":""}> 含已下架</label>
+      <button class="btn" id="fGo">筛选</button>
+      <button class="btn ghost" id="fReset">重置</button>
+      <div class="spacer"></div>
+      <button class="btn" id="fExp">${I.dl}导出 CSV</button>
+    </div>
+
+    ${d.items.length === 0 ? `<div class="card empty">${I.empty}<b>没有符合条件的款</b><div>换个日期区间或清空关键词试试</div></div>` : `
+    <div class="card rows">
+      ${d.items.map(r => `
+        <div class="row">
+          <img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.image_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+          <div>
+            <div class="t-title">${esc(r.style_code)} ${r.is_hit ? '<span class="pill up">爆款</span>' : ''} ${r.is_processed ? '<span class="pill ok">已处理</span>' : ''}</div>
+            <div class="t-sub">
+              <i>${esc(r.category || "-")}</i><i>${esc(r.supplier_name || "供应商未知")}</i><i>${esc(r.brand || "")}</i>
+              <i>建款 ${esc(r.first_dt || "-")}</i><i>改动 ${esc(r.last_dt || "-")}</i>
+              ${r.note ? "<i>备注：" + esc(r.note) + "</i>" : ""}
+            </div>
+          </div>
+          <div class="acts">
+            <button class="btn sm" data-hit="${esc(r.style_code)}" data-v="${r.is_hit ? 0 : 1}">${r.is_hit ? "取消爆款" : "标为爆款"}</button>
+            <button class="btn sm" data-proc="${esc(r.style_code)}" data-v="${r.is_processed ? 0 : 1}">${r.is_processed ? "撤销已处理" : "标记已处理"}</button>
+            <button class="btn sm" data-note="${esc(r.style_code)}">备注</button>
+            <button class="btn sm primary" data-cand="${esc(r.style_code)}">加入候选池</button>
+          </div>
+        </div>`).join("")}
+    </div>
+    <div class="pager"><span>共 ${nf(d.total)} 款 · 第 ${d.page} 页</span>
+      <span class="gl">
+        <button class="btn sm" data-pg="${d.page-1}" ${d.page<=1?"disabled":""}>上一页</button>
+        <button class="btn sm" data-pg="${d.page+1}" ${d.page*20>=d.total?"disabled":""}>下一页</button>
+      </span></div>`}
+  `;
+
+  const collect = () => {
+    S.newF.keyword = $("#fKw").value.trim();
+    S.newF.date_from = $("#fFrom").value;
+    S.newF.date_to = $("#fTo").value;
+    S.newF.is_hit = $("#fHit").value;
+    S.newF.is_processed = $("#fProc").value;
+    S.newF.include_offline = $("#fOff").checked;
+  };
+  $("#fGo").onclick = () => { collect(); S.newF.page = 1; render(); };
+  $("#fKw").onkeydown = (e) => { if (e.key === "Enter") { collect(); S.newF.page = 1; render(); } };
+  $("#fReset").onclick = () => { S.newF = { page:1, date_from:"", date_to:"", is_hit:"", is_processed:"", keyword:"", include_offline:false }; render(); };
+  $("#fExp").onclick = () => {
+    const q = new URLSearchParams({ date_from:S.newF.date_from, date_to:S.newF.date_to,
+      keyword:S.newF.keyword, include_offline: S.newF.include_offline ? "true" : "false" });
+    fetch("/api/new-products/export?" + q.toString(), { headers: S.token ? { Authorization:"Bearer " + S.token } : {} })
+      .then(r => r.blob()).then(b => downloadBlob(b, "new_products.csv")).catch(e => toast("导出失败", true));
+  };
+
+  $$("[data-pg]").forEach(b => b.onclick = () => { S.newF.page = Number(b.dataset.pg); render(); });
+  $$("[data-hit]").forEach(b => b.onclick = async () => {
+    try { await api(`/new-products/${encodeURIComponent(b.dataset.hit)}/state`, { method:"PATCH", body: JSON.stringify({ is_hit: b.dataset.v === "1" }) }); render(); loadBadges(); }
+    catch(e){ toast(e.message, true); }
+  });
+  $$("[data-proc]").forEach(b => b.onclick = async () => {
+    try { await api(`/new-products/${encodeURIComponent(b.dataset.proc)}/state`, { method:"PATCH", body: JSON.stringify({ is_processed: b.dataset.v === "1" }) }); render(); }
+    catch(e){ toast(e.message, true); }
+  });
+  $$("[data-note]").forEach(b => b.onclick = () => openNote(b.dataset.note));
+  $$("[data-cand]").forEach(b => b.onclick = () => openAddCandidate({ source_type:"jst", source_key:b.dataset.cand }));
+}
+
+function openNote(styleCode){
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet">
+    <h3>备注 · ${esc(styleCode)}</h3>
+    <div class="hint">备注只写在你自己的账号下，其他人看不到。</div>
+    <textarea class="inp" id="noteTxt" placeholder="例如：已安排打样 / 面料有风险 / 等竞店降价"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" id="nCancel">取消</button><button class="btn primary" id="nSave">保存</button></div>
+  </div></div>`;
+  $("#nCancel").onclick = () => layer.innerHTML = "";
+  $("#nSave").onclick = async () => {
+    try {
+      await api(`/new-products/${encodeURIComponent(styleCode)}/state`, { method:"PATCH", body: JSON.stringify({ note: $("#noteTxt").value }) });
+      layer.innerHTML = ""; toast("备注已保存"); render();
+    } catch(e){ toast(e.message, true); }
+  };
+}
+
+function openAddCandidate(src){
+  // 运营 2026-12-09：「加入候选池后这个是手动填写的其实不太必要，
+  // 可以换成我店是否有上架」。所以先给三栏对比让他看清「我店到底有没有」，
+  // 亮点/相似类型改成可选的，不再拦着人填。
+  const layer = $("#layer");
+  const own = (src.own || []).slice(0, 5);
+  const jst = (src.jst || []).slice(0, 5);
+  const status = src.lv === "same" ? "我店已有同款"
+               : src.lv === "similar" ? "我店有相近款（要改）"
+               : src.lv === "none" ? "我店完全空白，可以放心跟" : "未判断";
+  const statusCls = src.lv === "none" ? "ok" : src.lv === "same" ? "" : "warn";
+
+  const tiles = (arr, kind) => arr.length ? arr.map((x, i) => `
+    <div class="jg" title="${esc(x.title || x.style_code || "")}">
+      <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.img_url || PLACEHOLDER)}"
+           onerror="this.src='${PLACEHOLDER}'" alt="">
+      <b>${pct(x.score)}${x.group_n > 1 ? " ×" + x.group_n : ""}</b>
+      <span>${esc(String(kind === "own" ? (x.title || "") : (x.style_code || "")).slice(0, 14))}</span>
+    </div>`).join("") : `<div class="m" style="font-size:11px;color:var(--ink-3)">没有候选</div>`;
+
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet" style="width:min(980px,100%)">
+    <h3>加入候选池 · 先看我店有没有上架</h3>
+    <div class="hint">${esc(src.mtitle || src.market_title || src.source_key)} · ${esc(src.market_shop_name || "")}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px">
+      <div>
+        <div class="side" style="font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:5px">市场在卖的款</div>
+        <img referrerpolicy="no-referrer" src="${esc(src.mi || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'"
+             style="width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px" alt="">
+      </div>
+      <div>
+        <div class="side" style="font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:5px">我店最像的 ${own.length} 个</div>
+        <div class="jst-grid">${tiles(own, "own")}</div>
+      </div>
+      <div>
+        <div class="side" style="font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:5px">聚水潭可做款 ${jst.length} 个</div>
+        <div class="jst-grid">${tiles(jst, "jst")}</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding:9px 11px;border-radius:9px;background:var(--accent-soft);font-size:12px">
+      <b>我店状态：${status}</b>${src.sc != null ? " · 相似分 " + pct(src.sc) : ""}
+    </div>
+    <details style="margin-top:10px;font-size:12px">
+      <summary style="cursor:pointer;color:var(--ink-3)">可选：补一句亮点（不填也能加入）</summary>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+        <input class="inp" id="cHl" placeholder="例如：面料更软 / 尺码覆盖更全" style="flex:1;min-width:180px">
+        <select class="inp" id="cSim" style="width:130px"><option value="">相似类型未判</option>
+          <option>高相似</option><option>局部相似</option><option>元素参考</option></select>
+      </div>
+    </details>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" id="cCancel">取消</button>
+      <button class="btn primary" id="cSave">直接加入候选池</button>
+    </div>
+  </div></div>`;
+
+  $("#cCancel").onclick = () => layer.innerHTML = "";
+  $("#cSave").onclick = async () => {
+    const hl = ($("#cHl") || {}).value || "";
+    const sim = ($("#cSim") || {}).value || null;
+    try {
+      if (src.source_type === "jst"){
+        await api(`/new-products/${encodeURIComponent(src.source_key)}/candidate`, { method:"POST",
+          body: JSON.stringify({ highlight: hl, similarity_type: sim, is_no_return: false }) });
+      } else {
+        // 字段名要和后端 CandidateCreate 对齐（product_name / image_url）——
+        // 后端 Strict 模型禁止多余字段，传 title/img_url 会直接 422。
+        await api("/candidates", { method:"POST", body: JSON.stringify({
+          source_type: src.source_type, source_key: src.source_key,
+          product_name: src.mtitle || src.market_title || null,
+          image_url: src.mi || null,
+          highlight: hl, similarity_type: sim, is_no_return: false }) });
+      }
+      layer.innerHTML = ""; toast("已加入候选池"); loadBadges();
+      if (S.view === "comp" || S.view === "cand") { const y=window.scrollY||0; render(); window.scrollTo(0,y); }
+    } catch(e){ toast(e.message, true); }
+  };
+}
+
+/* ============================ 视图：市场竞品库 ============================ */
+async function viewComp(){
+  const f = S.compF;
+  const q = new URLSearchParams({ page:f.page, page_size:24, source_type:f.source_type,
+    keyword:f.keyword, shop_name:f.shop_name, sort:f.sort, watch_status:f.watch_status });
+  if (f.price_min !== "") q.set("price_min", f.price_min);
+  if (f.price_max !== "") q.set("price_max", f.price_max);
+  if (f.sales_min !== "") q.set("sales_min", f.sales_min);
+  const d = await api("/competitors?" + q.toString());
+
+  $("#app").innerHTML = `
+    <div class="bar">
+      <div class="field">${I.search}<input type="search" id="cKw" placeholder="商品名 / 类目" value="${esc(f.keyword)}"></div>
+      <div class="field">${I.search}<input type="search" id="cShop" placeholder="店铺" value="${esc(f.shop_name)}" style="width:110px"></div>
+      <div class="field"><select id="cSrc">
+        <option value="rank,search"${f.source_type==="rank,search"?" selected":""}>全部来源</option>
+        <option value="rank"${f.source_type==="rank"?" selected":""}>生意参谋</option>
+        <option value="search"${f.source_type==="search"?" selected":""}>竞店新品</option>
+      </select></div>
+      <div class="field"><span>价</span><input type="number" id="cPmin" placeholder="最低" value="${esc(f.price_min)}" style="width:64px"><span>-</span><input type="number" id="cPmax" placeholder="最高" value="${esc(f.price_max)}" style="width:64px"></div>
+      <div class="field"><span>销量≥</span><input type="number" id="cSmin" value="${esc(f.sales_min)}" style="width:64px"></div>
+      <div class="field"><select id="cSort">
+        <option value="sales_desc"${f.sort==="sales_desc"?" selected":""}>销量高→低</option>
+        <option value="price_asc"${f.sort==="price_asc"?" selected":""}>价格低→高</option>
+        <option value="price_desc"${f.sort==="price_desc"?" selected":""}>价格高→低</option>
+        <option value="date_desc"${f.sort==="date_desc"?" selected":""}>最近采集</option>
+      </select></div>
+      <div class="field"><select id="cWatch">
+        <option value="all"${f.watch_status==="all"?" selected":""}>关注(全部)</option>
+        <option value="watched"${f.watch_status==="watched"?" selected":""}>只看已关注</option>
+        <option value="unwatched"${f.watch_status==="unwatched"?" selected":""}>只看未关注</option>
+      </select></div>
+      <button class="btn" id="cGo">筛选</button>
+      <button class="btn ghost" id="cReset">重置</button>
+      <div class="spacer"></div>
+      <button class="btn" id="cSelAll">全选本页</button>
+    </div>
+
+    ${d.items.length === 0 ? `<div class="card empty">${I.empty}<b>没有匹配的竞品</b><div>放宽价格或销量条件试试</div></div>` : `
+    <div class="wall">
+      ${d.items.map((r, i) => `
+        <div class="pcard" data-idx="${i}" data-src="${esc(r.source_type)}" data-key="${esc(r.source_key)}">
+          <div class="imgbox">
+            <img loading="lazy" referrerpolicy="no-referrer" src="${esc(r.image_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+            <div class="selbox">${I.check}</div>
+            <div class="src">${{comp:"竞店爆款",rank:"生意参谋",search:"竞店新品"}[r.source_type] || r.source_type}</div>
+          </div>
+          <div class="body">
+            <div class="nm" title="${esc(r.item_name || "")}">${esc(r.item_name || r.shop_name || r.source_key)}</div>
+            <div class="meta"><span>${r.price == null ? "价格未知" : '<span class="price">' + money(r.price) + "</span>"}</span>
+              <span>${r.sales_raw ? esc(r.sales_raw) : (r.sales_num == null ? (r.pay_buyers != null ? "买家 " + nf(r.pay_buyers) : "") : "销量 " + nf(r.sales_num))}</span></div>
+            <div class="meta"><span style="color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.shop_name || "-")}</span>
+              ${r.item_url ? `<a href="${esc(r.item_url)}" target="_blank" rel="noopener" title="打开商品页 · ID ${esc(r.item_id || r.source_key)}" style="color:var(--accent);text-decoration:none;white-space:nowrap">ID ${esc(r.item_id || r.source_key)} ↗</a>` : (r.item_id ? `<span style="color:var(--ink-3);white-space:nowrap">ID ${esc(r.item_id)}</span>` : "")}
+              ${r.is_watched ? '<span class="pill ok">已关注</span>' : ""}</div>
+          </div>
+        </div>`).join("")}
+    </div>
+    <div class="pager"><span>共 ${nf(d.total)} 个商品 · 第 ${d.page} 页</span>
+      <span class="gl">
+        <button class="btn sm" data-pg="${d.page-1}" ${d.page<=1?"disabled":""}>上一页</button>
+        <button class="btn sm" data-pg="${d.page+1}" ${d.page*24>=d.total?"disabled":""}>下一页</button>
+      </span></div>`}
+  `;
+
+  const collect = () => Object.assign(S.compF, {
+    keyword: $("#cKw").value.trim(), shop_name: $("#cShop").value.trim(),
+    source_type: $("#cSrc").value, price_min: $("#cPmin").value, price_max: $("#cPmax").value,
+    sales_min: $("#cSmin").value, sort: $("#cSort").value, watch_status: $("#cWatch").value,
+  });
+  $("#cGo").onclick = () => { collect(); S.compF.page = 1; S.picked.clear(); render(); };
+  $("#cReset").onclick = () => { S.compF = { page:1, source_type:"rank,search", keyword:"", shop_name:"", price_min:"", price_max:"", sales_min:"", sort:"sales_desc", watch_status:"all" }; S.picked.clear(); render(); };
+  $$("[data-pg]").forEach(b => b.onclick = () => { S.compF.page = Number(b.dataset.pg); S.picked.clear(); render(); });
+  $("#cSelAll").onclick = () => {
+    const all = $$(".pcard"); const on = all.every(c => c.classList.contains("sel"));
+    all.forEach(c => {
+      const k = c.dataset.src + "|" + c.dataset.key;
+      if (on) { S.picked.delete(k); c.classList.remove("sel"); } else { S.picked.add(k); c.classList.add("sel"); }
+    });
+    syncBatchBar();
+  };
+  $$(".pcard").forEach(c => c.onclick = (e) => {
+    const k = c.dataset.src + "|" + c.dataset.key;
+    if (S.picked.has(k)) { S.picked.delete(k); c.classList.remove("sel"); } else { S.picked.add(k); c.classList.add("sel"); }
+    syncBatchBar();
+  });
+  syncBatchBar();
+}
+
+function syncBatchBar(){
+  const layer = $("#layer");
+  const old = $("#batchbar"); if (old) old.remove();
+  if (S.view !== "comp" || S.picked.size === 0) return;
+  const bar = document.createElement("div");
+  bar.className = "batchbar"; bar.id = "batchbar";
+  bar.innerHTML = `<span class="n">已选 ${S.picked.size} 个</span>
+    <button class="btn" data-b="watch">开始排查</button>
+    <button class="btn" data-b="snapshot">存快照</button>
+    <button class="btn w" data-b="candidate">入候选池</button>
+    <button class="btn" data-b="check_done">标记已排查</button>
+    <button class="btn" data-b="unwatch">取消关注</button>
+    <button class="btn" data-b="clear">清空</button>`;
+  layer.appendChild(bar);
+  bar.querySelectorAll("[data-b]").forEach(b => b.onclick = () => {
+    if (b.dataset.b === "clear"){ S.picked.clear(); render(); return; }
+    doBatch(b.dataset.b);
+  });
+}
+
+async function doBatch(action){
+  const items = Array.from(S.picked).map(k => { const [source_type, source_key] = k.split("|"); return { source_type, source_key }; });
+  if (!items.length) return;
+  try {
+    const r = await api("/competitors/batch", { method:"POST", body: JSON.stringify({ items, action, payload:{} }) });
+    const names = { watch:"加入关注夹（下次排查 +15 天）", snapshot:"存快照", candidate:"加入候选池", check_done:"标记已排查", unwatch:"取消关注" };
+    toast(`${names[action] || action}：成功 ${r.ok} 条${r.failed ? "，失败 " + r.failed + " 条" : ""}`, r.failed > 0);
+    if (r.failed) console.warn(r.results.filter(x => !x.ok));
+    S.picked.clear(); render(); loadBadges();
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ============================ 视图：候选池 ============================ */
+async function viewCand(){
+  const f = S.candF;
+  const q = new URLSearchParams({ page:f.page, page_size:20, status:f.status, keyword:f.keyword });
+  if (!f.status) q.set("exclude_drop", "1");   // 全部状态 = 不含已放弃
+  const d = await api("/candidates?" + q.toString());
+  const stName = { pending:"待决策", follow:"跟款中", drop:"已放弃", launched:"已上架" };
+
+  $("#app").innerHTML = `
+    <div class="bar candbar">
+      <div class="field">${I.search}<input type="search" id="dKw" placeholder="商品名 / 款号" value="${esc(f.keyword)}"></div>
+      <div class="field"><select id="dSt">
+        <option value=""${f.status===""?" selected":""}>全部（不含已放弃）</option>
+        <option value="pending"${f.status==="pending"?" selected":""}>待决策</option>
+        <option value="follow"${f.status==="follow"?" selected":""}>跟款中</option>
+        <option value="launched"${f.status==="launched"?" selected":""}>已上架</option>
+        <option value="drop"${f.status==="drop"?" selected":""}>已放弃</option>
+      </select></div>
+      <button class="btn" id="dGo">筛选</button>
+      <div class="spacer"></div>
+      <button class="btn" id="dExp">${I.dl}导出 CSV</button>
+    </div>
+
+    ${d.items.length === 0 ? `<div class="card empty">${I.empty}<b>候选池是空的</b><div>从「上新监控」挑款加进来</div></div>` : `
+    <div class="grid" style="grid-template-columns:1fr">
+      ${d.items.map(r => `
+        <div class="card" style="padding:14px${r.status==='drop'?';opacity:.62':''}">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <img class="thumb lg" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.image_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+            <div style="flex:1;min-width:0">
+              <div class="t-title" style="font-size:14px">${esc(r.product_name || r.style_code || r.candidate_code)}
+                ${r.status === "drop" ? `<span class="pill" style="margin-left:6px;background:var(--bg-2);color:var(--ink-3)">已放弃</span>` : ""}
+                ${r.status === "follow" ? `<span class="pill ok" style="margin-left:6px">跟款中</span>` : ""}
+                ${r.status === "launched" ? `<span class="pill ok" style="margin-left:6px">已上架</span>` : ""}
+              </div>
+              <div class="t-sub">
+                <i>${esc(srcName(r.source_type))}</i>
+                ${r.style_code ? "<i>款号 " + esc(r.style_code) + "</i>" : ""}
+                <i>${esc(stName[r.status] || r.status)}</i>
+                ${r.recommendation ? `<i>建议 ${esc({follow:"跟款",watch:"观察",avoid:"回避"}[r.recommendation] || r.recommendation)}</i>` : ""}
+              </div>
+            </div>
+            <div style="text-align:right;flex:none">
+              <div style="font-size:20px;font-weight:660;font-variant-numeric:tabular-nums">${r.potential_score == null ? "—" : r.potential_score}</div>
+              <div style="font-size:11.5px;color:var(--ink-3)">潜力分</div>
+            </div>
+          </div>
+
+          ${(() => {
+            const lv = r.own_match_level;
+            const st = lv === "same" ? "我店已有同款" : lv === "similar" ? "我店有相近款（要改）" : "我店没有，完全空白";
+            const cls = lv === "same" ? "" : lv === "similar" ? "warn" : "ok";
+            const own = (r.own_matches || []).slice(0, 5);
+            const jst = (r.jst_matches || []).slice(0, 5);
+            const tile = (x, kind) => `
+              <div class="jg">
+                <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.img_url || PLACEHOLDER)}"
+                     onerror="this.src='${PLACEHOLDER}'" alt="">
+                <b>${pct(x.score)}</b>
+                <span>${esc(String(kind === "own" ? (x.title || x.source_key || "") : (x.style_code || "")).slice(0, 12))}</span>
+              </div>`;
+            return `<div style="margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card)">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                <span class="pill ${cls}">${st}</span>
+                <span style="font-size:11.5px;color:var(--ink-3)">我店最像 ${own.length} 个 · 聚水潭 ${jst.length} 个</span>
+              </div>
+              <div class="grid g2" style="gap:10px">
+                <div><div class="side" style="font-size:11px;color:var(--ink-3);margin-bottom:4px">我店已上架最像的</div>
+                  <div class="jst-grid">${own.length ? own.map(x => tile(x, "own")).join("") : '<div class="m" style="font-size:11px;color:var(--ink-3)">没有候选</div>'}</div></div>
+                <div><div class="side" style="font-size:11px;color:var(--ink-3);margin-bottom:4px">聚水潭可做款</div>
+                  <div class="jst-grid">${jst.length ? jst.map(x => tile(x, "jst")).join("") : '<div class="m" style="font-size:11px;color:var(--ink-3)">没有候选</div>'}</div></div>
+              </div>
+              <div class="t-sub" style="margin-top:9px">
+                <i>我的亮点：${esc(r.highlight || "未填")}</i>
+                <i>差异化：${esc(r.differentiation || "未填")}</i>
+              </div>
+            </div>`;
+          })()}
+
+          <div class="acts" style="margin-top:12px;justify-content:flex-start">
+            <button class="btn sm" data-edit="${esc(r.candidate_code)}">编辑亮点/差异化</button>
+            ${r.status === "pending" ? `<button class="btn sm primary" data-flow="${esc(r.candidate_code)}" data-to="follow">转跟款</button>
+              <button class="btn sm" data-flow="${esc(r.candidate_code)}" data-to="drop">放弃</button>` : ""}
+            ${r.status === "follow" ? `<button class="btn sm" data-flow="${esc(r.candidate_code)}" data-to="launched">标记已上架</button>
+              <button class="btn sm" data-flow="${esc(r.candidate_code)}" data-to="drop">放弃</button>` : ""}
+            ${r.status === "drop" ? `<button class="btn sm" data-flow="${esc(r.candidate_code)}" data-to="pending">重新评估</button>` : ""}
+          </div>
+        </div>`).join("")}
+    </div>
+    <div class="pager"><span>共 ${nf(d.total)} 个候选 · 第 ${d.page} 页</span>
+      <span class="gl">
+        <button class="btn sm" data-pg="${d.page-1}" ${d.page<=1?"disabled":""}>上一页</button>
+        <button class="btn sm" data-pg="${d.page+1}" ${d.page*20>=d.total?"disabled":""}>下一页</button>
+      </span></div>`}
+  `;
+
+  $("#dGo").onclick = () => { S.candF.keyword = $("#dKw").value.trim(); S.candF.status = $("#dSt").value; S.candF.page = 1; render(); };
+  $$("[data-pg]").forEach(b => b.onclick = () => { S.candF.page = Number(b.dataset.pg); render(); });
+  $("#dExp").onclick = () => {
+    fetch("/api/candidates/export" + (S.candF.status ? "?status=" + S.candF.status : ""),
+      { headers: S.token ? { Authorization:"Bearer " + S.token } : {} })
+      .then(r => r.blob()).then(b => downloadBlob(b, "candidates.csv")).catch(() => toast("导出失败", true));
+  };
+  $$("input[type=range]").forEach(r => r.oninput = () => { const o = $("#sv_" + r.dataset.k + "_" + r.dataset.code); if (o) o.textContent = r.value; });
+  $$("[data-edit]").forEach(b => b.onclick = () => openEditCandidate(b.dataset.edit, d.items));
+  $$("[data-score]").forEach(b => b.onclick = async () => {
+    const code = b.dataset.score;
+    const body = {};
+    ["growth","sales","price","similarity","competition"].forEach(k => {
+      const el = $(`input[data-k="${k}"][data-code="${code}"]`);
+      if (el) body["score_" + k] = Number(el.value);
+    });
+    try {
+      const r = await api(`/candidates/${encodeURIComponent(code)}/score`, { method:"POST", body: JSON.stringify(body) });
+      toast(`潜力分 ${r.potential_score} · 建议${ {follow:"跟款",watch:"观察",avoid:"回避"}[r.recommendation] }`);
+      render();
+    } catch(e){ toast(e.message, true); }
+  });
+  $$("[data-flow]").forEach(b => b.onclick = async () => {
+    try {
+      await api(`/candidates/${encodeURIComponent(b.dataset.flow)}`, { method:"PATCH", body: JSON.stringify({ status: b.dataset.to }) });
+      toast("状态已更新"); render(); loadBadges();
+    } catch(e){
+      if (e.code === "DIFFERENTIATION_REQUIRED"){ toast("转跟款前必须填写亮点和差异化点", true); openEditCandidate(b.dataset.flow, d.items); }
+      else toast(e.message, true);
+    }
+  });
+}
+
+function scoreRow(r, key, label){
+  const v = r["score_" + key] || 3;
+  return `<div class="srow">
+    <span class="sl">${label}</span>
+    <input type="range" min="1" max="5" step="1" value="${v}" data-k="${key}" data-code="${esc(r.candidate_code)}">
+    <span class="sv" id="sv_${key}_${esc(r.candidate_code)}">${v}</span>
+  </div>`;
+}
+
+function openEditCandidate(code, list){
+  const r = (list || []).find(x => x.candidate_code === code) || {};
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet">
+    <h3>编辑候选</h3>
+    <div class="hint">亮点与差异化点是转「跟款」的硬条件，服务端会再校验一次。</div>
+    <div class="rowform">
+      <div><div class="lab">我的亮点 <em>必填</em></div>
+        <textarea class="inp" id="eHl">${esc(r.highlight || "")}</textarea></div>
+      <div><div class="lab">差异化点 <em>转跟款前必填</em></div>
+        <textarea class="inp" id="eDf">${esc(r.differentiation || "")}</textarea></div>
+      <div><div class="lab">决策原因</div>
+        <input class="inp" id="eRsn" value="${esc(r.decision_reason || "")}" placeholder="为什么跟 / 为什么放弃"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" id="eCancel">取消</button><button class="btn primary" id="eSave">保存</button></div>
+    </div>
+  </div></div>`;
+  $("#eCancel").onclick = () => layer.innerHTML = "";
+  $("#eSave").onclick = async () => {
+    try {
+      await api(`/candidates/${encodeURIComponent(code)}`, { method:"PATCH", body: JSON.stringify({
+        highlight: $("#eHl").value, differentiation: $("#eDf").value, decision_reason: $("#eRsn").value }) });
+      layer.innerHTML = ""; toast("已保存"); render();
+    } catch(e){ toast(e.message, true); }
+  };
+}
+
+/* ============================ 视图：机会点 ============================ */
+// 档位名用运营语言，不用算法语言。same 不叫「同款」——算法做不到 100%，
+// 2026-12-06 复核 0.94 阈值下 14 条里还有 1 条误判，所以叫「疑似同款」并等人工确认。
+const LEVEL_NAME = { same:"疑似同款", similar:"风格近似·不是同款", none:"我店没有相近款" };
+
+function jstTop(r){
+  let list = r.jst_top_json;
+  if (typeof list === "string"){
+    try { list = JSON.parse(list); } catch(e){ list = []; }
+  }
+  return Array.isArray(list) ? list : [];
+}
+
+// MySQL JSON 列在 pymysql 里是字符串，统一在这里解
+function jparse(v, dflt){
+  if (v == null) return dflt;
+  if (typeof v === "object") return v;
+  try { return JSON.parse(v); } catch(e){ return dflt; }
+}
+
+// 按竞店看缺口：这个店上了哪些款、我店做了没有。
+// 运营原话「以每个店铺上架的为参考，店铺里没有做的给展示出来」。
+function shopGapHtml(){
+  const g = S.shopGap;
+  if (!g) return `<div class="card empty">加载中…</div>`;
+  if (g.error) return `<div class="card empty"><b>取不到店铺缺口</b><div>${esc(g.error)}</div></div>`;
+  const s = g.summary || {};
+  if (!g.shops || !g.shops.length) return `<div class="card empty">${I.empty}<b>没有可看的缺口</b><div>这批扫描里每个店在卖的款，我店都有同款</div></div>`;
+  return `<div class="card" style="margin-bottom:10px">
+      <div class="t-title">${nf(s.shops)} 个店在卖，其中我店完全空白的 ${nf(s.gap)} 个款</div>
+      <div class="t-sub"><i>对标 ${nf(s.total)} 个款</i>
+        <i>已有同款 ${nf(s.covered)}</i>
+        <i>有相似 ${nf(s.similar || 0)}</i>
+        <i><b>完全空白 ${nf(s.gap)}</b></i>
+        <i>空白占比 ${s.total ? Math.round(s.gap / s.total * 100) : 0}%</i></div>
+      <div style="font-size:11.5px;line-height:1.5;color:var(--ink-3);margin-top:6px">
+        「完全空白」= 我店连相似的都没有（相似分低于 ${pct((S.thresholds||{}).similar_threshold || 0.80)}），这类才真正需要开款。
+        「有相似」的说明我店已有相近款，可以跟但要改，不算缺口。点「看空白款」只看完全空白的。</div>
+    </div>` + g.shops.map(x => `
+    <div class="opp">
+      <div class="opp-h">
+        <div style="min-width:0">
+          <div class="t-title" style="font-size:14px">${esc(x.shop_name)}</div>
+          <div class="t-sub">
+            <i>在卖 ${nf(x.total)} 个款</i>
+            <i>已有 ${nf(x.covered)}</i>
+            <i>有相似 ${nf(x.similar || 0)}</i>
+            <i><b>完全空白 ${nf(x.gap)}</b></i>
+            ${x.avg_price == null ? "" : '<i class="price">均价 ' + money(x.avg_price) + "</i>"}
+            ${x.max_sales == null ? "" : "<i>最高销量 " + nf(x.max_sales) + "</i>"}
+          </div>
+        </div>
+        <div class="acts">
+          <span class="pill ${x.gap_ratio >= 0.5 ? "warn" : ""}">空白 ${Math.round(x.gap_ratio * 100)}%</span>
+          <button class="btn sm" data-shop="${esc(x.shop_name)}" data-mode="blank" ${x.gap?"":"disabled"}>看空白 ${nf(x.gap)} 个</button>
+        </div>
+      </div>
+      ${(x.samples || []).length ? `<div class="more-strip">` + x.samples.map(m =>
+        `<div class="ms"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(m.img_url || PLACEHOLDER)}"
+           onerror="this.src='${PLACEHOLDER}'" alt=""><b>${pct(m.score)}</b>
+           <span>${esc(String(m.title || "").slice(0, 9))}</span></div>`).join("") + `</div>` : ""}
+    </div>`).join("");
+}
+
+// 校准视图：算法抽样 → 运营判定 → 反推阈值。
+// 运营 2026-12-07 明确要求「你每次可以做的时候给我几个测试，我来判断，
+// 这样你的判断凭据才会准确」——所以这套阈值的真值来源是运营的判定，不是算法自证。
+async function loadCalib(){
+  try {
+    const [b, s] = await Promise.all([
+      api(`/calib/batch?n=20&by=${S.calibBy || "spread"}`),
+      api("/calib/summary"),
+    ]);
+    S.calib = { items: b.items || [], run_id: b.run_id, summary: s, note: b.note };
+  } catch(e){
+    S.calib = { items: [], summary: {}, error: e.message };
+  }
+}
+
+function calibHtml(){
+  const c = S.calib;
+  if (!c) return `<div class="card empty">加载中…</div>`;
+  if (c.error) return `<div class="card empty"><b>取不到校准样本</b><div>${esc(c.error)}</div></div>`;
+  const s = c.summary || {};
+  const items = c.items || [];
+  const th = (s.current_threshold || 0) * 100;
+  const head = `<div class="card" style="margin-bottom:12px">
+      <div class="t-title">开发期校准（产品负责人用，运营不需要来这里）</div>
+      <div class="t-sub">
+        <i>已判 ${nf(s.judged || 0)} 条</i>
+        <i>同款 ${nf(s.same || 0)} · 不同款 ${nf(s.diff || 0)}</i>
+        <i>当前阈值 ${th.toFixed(0)}%</i>
+        ${s.current ? `<i>在你已判的样本上准确率 <b>${pct(s.current.accuracy)}</b></i>` : ""}
+        ${s.suggested && (s.judged || 0) >= 10
+          ? `<i>建议阈值 <b>${(s.suggested.threshold * 100).toFixed(1)}%</b>（准确率 ${pct(s.suggested.accuracy)}）</i>` : ""}
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:7px;line-height:1.55">
+        这里只给产品负责人做校准用，运营不用来。<b>机器判得准不准由这里定，定了之后运营直接看结果。</b>
+        左=市场款，右=我店款，同一个款就点「同款」。判满 10 条出建议阈值，判满 30 条才可信。
+      </div>
+      ${(s.judged || 0) >= 10 && s.suggested ? `<div style="margin-top:9px;font-size:11.5px;color:var(--ink-2);line-height:1.5">
+        按你判的 ${nf(s.judged)} 条：阈值取 <b>${(s.suggested.threshold*100).toFixed(1)}%</b> 时
+        准确率 ${pct(s.suggested.accuracy)}、判成同款的里 <b>${pct(s.suggested.precision)}</b> 真是同款、
+        同款抓回 ${pct(s.suggested.recall)}。</div>` : ""}
+      <div class="acts" style="margin-top:10px">
+        <button class="btn sm" id="calMore">再抽一批</button>
+        <button class="btn sm" id="calHist" title="回看全部判定，可改判">已判记录（可改判）</button>
+      </div>
+    </div>`;
+
+  if (!items.length) {
+    return head + `<div class="card empty">${I.empty}<b>这批已经判完了</b>
+      <div>点上面「再抽一批」继续。当前批次里没判过的样本可能不够了，重新扫描一次会有更多。</div></div>`;
+  }
+
+  return head + items.map(x => `
+    <div class="calib-pair">
+      <div class="imgs">
+        <div>
+          <div class="side">市场款 · ${esc(x.market_shop_name || "")} · ${photoLabel(x.market_photo)}</div>
+          <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.market_img_url || PLACEHOLDER)}"
+               onerror="this.src='${PLACEHOLDER}'" alt="">
+          <div class="ttl">${esc(x.market_title || "")}</div>
+        </div>
+        <div>
+          <div class="side">我店款 · ${esc(x.own_source_key || "")} · ${photoLabel(x.own_photo)}</div>
+          <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.own_img_url || PLACEHOLDER)}"
+               onerror="this.src='${PLACEHOLDER}'" alt="">
+          <div class="ttl">${esc(x.own_title || "")}</div>
+        </div>
+      </div>
+      <div class="foot">
+        <span class="sc">综合分 ${x.score == null ? "-" : (x.score * 100).toFixed(1) + "%"}</span>
+        ${(x.market_photo >= 0 && x.own_photo >= 0 && x.market_photo !== x.own_photo)
+          ? `<span class="pill warn" title="平铺图和模特上身的构图完全不同，同一件货在两图里的位置、比例都对不上，分数天然会低。这种情况别只按分数判，直接看是不是同一件货">两侧拍摄方式不同·分数会偏低</span>` : ""}
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm primary" data-cv="same" data-pk="${esc(x.pair_key)}">同款</button>
+        <button class="btn sm" data-cv="diff" data-pk="${esc(x.pair_key)}">不同款</button>
+        <button class="btn sm ghost" data-cv="" data-pk="${esc(x.pair_key)}">跳过</button>
+      </div>
+    </div>`).join("");
+}
+
+// 拍摄方式标注（运营清单里的「拍摄角度」干扰项）
+const PHOTO_LABEL = { 1: "模特上身", 0: "平铺/白底" };
+function photoLabel(v){
+  return PHOTO_LABEL[v] || "拍摄方式未知";
+}
+
+async function judgeCalib(pk, verdict){
+  try {
+    await api("/calib/judge", { method: "POST", body: JSON.stringify({ pair_key: pk, verdict: verdict }) });
+    if (verdict === "") {
+      // 跳过：本地移除，不写库
+      S.calib.items = S.calib.items.filter(x => x.pair_key !== pk);
+    } else {
+      S.calib.items = S.calib.items.filter(x => x.pair_key !== pk);
+      S.calib.summary = await api("/calib/summary");
+      // 单一判定后立即重训经验模型，让这一条反馈生效
+      try { await api("/calib/retrain", {method:"POST", body:"{}"}); } catch(e){}
+    }
+    toast(verdict === "same" ? "记为同款，模型已更新" : verdict === "diff" ? "记为不同款，模型已更新" : "已跳过");
+    render();
+  } catch(e){
+    toast(e.message, true);
+  }
+}
+
+
+/* ============================ 视图：生意参谋差异池 ============================
+   独立模块：每期新上榜的款（上期没有、本期有），已剔除支付买家数 1-6 的噪音。
+   注意 item_id 每期加密串会变，后端用标题归一化识别同一商品。 */
+async function viewDiff(){
+  const f = S.diffF || (S.diffF = { date:"", status:"", sort:"pay_desc", page:1 });
+  const q = new URLSearchParams({ page:f.page, page_size:20, sort:f.sort });
+  if (f.date) q.set("cur_date", f.date);
+  if (f.status) q.set("status", f.status);
+  const d = await api("/rank-diff?" + q.toString());
+  $("#app").innerHTML = `
+    <div class="bar">
+      <button class="btn primary" id="dSnap">${I.refresh}抓取本期差异</button>
+      <span class="chip" style="height:34px" title="生意参谋每期抓类目Top300，item_id每期加密会变，系统用标题归一化识别同一商品">标题归一化比对 · 剔除买家数1-6噪音</span>
+      <div class="spacer"></div>
+      <div class="field"><span>统计日</span><select id="dDate">
+        <option value=""${!f.date?" selected":""}>全部 (${(d.dates||[]).length}期)</option>
+        ${(d.dates||[]).map(x=>`<option value="${esc(x)}"${f.date===x?" selected":""}>${esc(x)}</option>`).join("")}
+      </select></div>
+      <div class="field"><span>状态</span><select id="dStatus">
+        <option value=""${!f.status?" selected":""}>全部</option>
+        <option value="new"${f.status==="new"?" selected":""}>新发现</option>
+        <option value="following"${f.status==="following"?" selected":""}>跟进中</option>
+        <option value="ignored"${f.status==="ignored"?" selected":""}>已忽略</option>
+        <option value="done"${f.status==="done"?" selected":""}>已处理</option>
+      </select></div>
+      <div class="field"><span>排序</span><select id="dSort">
+        <option value="pay_desc"${f.sort==="pay_desc"?" selected":""}>支付买家数 高→低</option>
+        <option value="date_desc"${f.sort==="date_desc"?" selected":""}>统计日 新→旧</option>
+        <option value="rank_asc"${f.sort==="rank_asc"?" selected":""}>榜单排名 前→后</option>
+      </select></div>
+      <button class="btn ghost" id="dReset">重置</button>
+    </div>
+    <div class="bar" style="font-size:12.5px;color:var(--ink-2);flex-wrap:wrap">
+      <span>共 <b>${nf(d.total)}</b> 个新上榜款</span>
+      ${d.status_counts && Object.keys(d.status_counts).length ? `<span>状态：${Object.entries(d.status_counts).map(([k,v])=>esc(k)+" "+v).join(" · ")}</span>` : ""}
+      <span>时间差口径：本期统计日 − 上期统计日 ≈ 7 天；标注在每张卡片上</span>
+    </div>
+    ${!d.items.length ? `<div class="card empty">${I.empty}<b>差异池还没有数据</b><div>点「抓取本期差异」，系统会拿最新一期和上期对比，把新上榜的款放进来</div></div>`
+    : `<div class="wall">${d.items.map(r => `
+      <div class="pcard" data-diff="${r.id}">
+        <div class="imgbox">
+          <img loading="lazy" referrerpolicy="no-referrer" src="${esc(r.img_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+          <div class="src">新上榜</div>
+        </div>
+        <div class="body">
+          <div class="nm" title="${esc(r.item_title||"")}">${esc(r.item_title || r.title_key)}</div>
+          <div class="meta"><span>${r.pay_buyers_raw ? esc(r.pay_buyers_raw) : "买家 "+nf(r.pay_buyers)}</span>
+            ${r.rank_no ? `<span>榜单第 ${r.rank_no}</span>` : ""}</div>
+          <div class="meta"><span style="color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.shop_name||"-")}</span>
+            ${r.item_url ? `<a href="${esc(r.item_url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;white-space:nowrap">商品页 ↗</a>` : ""}</div>
+          <div class="meta" style="font-size:11px;color:var(--ink-3);flex-wrap:wrap;gap:3px 8px;justify-content:flex-start" title="本期 ${esc(r.cur_stat_date||"-")} · 对比上期 ${esc(r.prev_stat_date||"首次")} · 间隔约7天">
+            <span>${esc(r.cur_stat_date||"-")} 新上榜</span>
+            <span class="pill ${r.status==="new"?"up":""}" style="padding:1px 5px;font-size:10px">${esc({new:"新发现",following:"跟进中",ignored:"已忽略",done:"已处理"}[r.status]||r.status)}</span>
+          </div>
+          <div class="meta" style="gap:4px;flex-wrap:wrap;justify-content:flex-start">
+            ${r.status!=="ignored" ? `<button class="btn sm" style="padding:3px 6px;font-size:11px" data-dst="ignored" data-did="${r.id}">忽略</button>` : ""}
+            ${r.status!=="following" ? `<button class="btn sm" style="padding:3px 6px;font-size:11px" data-dst="following" data-did="${r.id}">跟进</button>` : ""}
+            ${r.status!=="done" ? `<button class="btn sm" style="padding:3px 6px;font-size:11px" data-dst="done" data-did="${r.id}">已处理</button>` : ""}
+          </div>
+        </div>
+      </div>`).join("")}</div>
+      <div class="pager"><span>共 ${nf(d.total)} 个 · 第 ${d.page} 页</span>
+        <span class="gl"><button class="btn sm" data-dpg="${d.page-1}"${d.page<=1?" disabled":""}>上一页</button>
+        <button class="btn sm" data-dpg="${d.page+1}"${d.page*20>=d.total?" disabled":""}>下一页</button></span></div>`}
+  `;
+  $("#dDate").onchange = () => { S.diffF.date = $("#dDate").value; S.diffF.page=1; render(); };
+  $("#dStatus").onchange = () => { S.diffF.status = $("#dStatus").value; S.diffF.page=1; render(); };
+  $("#dSort").onchange = () => { S.diffF.sort = $("#dSort").value; S.diffF.page=1; render(); };
+  $("#dReset").onclick = () => { S.diffF={date:"",status:"",sort:"pay_desc",page:1}; render(); };
+  $("#dSnap").onclick = async () => {
+    const b = $("#dSnap"); b.disabled=true; b.textContent="正在比对...";
+    try {
+      const r = await api("/rank-diff/snapshot", {method:"POST"});
+      toast(`差异抓取完成：新增 ${r.inserted} 款，剔除噪音 ${r.skipped_noise} 款（${r.prev_date} → ${r.cur_date}）`);
+      S.diffF = {date:"",status:"",sort:"pay_desc",page:1};
+      render(); loadBadges();
+    } catch(e){ toast(e.message,true); b.disabled=false; b.textContent="抓取本期差异"; }
+  };
+  $$("[data-dst]").forEach(b => b.onclick = async () => {
+    try { await api(`/rank-diff/${b.dataset.did}`,{method:"PATCH",body:JSON.stringify({status:b.dataset.dst})});
+      toast("状态已更新"); render(); loadBadges(); } catch(e){ toast(e.message,true); }
+  });
+  $$("[data-dpg]").forEach(b => b.onclick = () => { S.diffF.page=Number(b.dataset.dpg); render(); });
+}
+
+/* ============ 视图：店铺缺口 / 校准（独立的工具区） ============ */
+function bindShopGap(){
+  $$("[data-shop]").forEach(b => b.onclick = () => {
+    S.oppF.view = "shopdetail"; S.oppF.shop = b.dataset.shop;
+    S.oppF.type = "not_covered"; S.oppF.page = 1;
+    S.oppF.level = b.dataset.mode === "blank" ? "none" : "";
+    S.oppF.sort = "own_score_asc";
+    S.view = "opp";       // 下钻到机会点明细
+    render();
+  });
+}
+function bindCalib(){
+  $$("[data-cv]").forEach(b => b.onclick = () => judgeCalib(b.dataset.pk, b.dataset.cv));
+  if ($("#calMore")) $("#calMore").onclick = async () => { S.calib = null; await loadCalib(); render(); };
+  if ($("#calHist")) $("#calHist").onclick = () => openCalibHistory();
+}
+
+/* ============ 同款校准：一对一判定（运营要的单一模式） ============
+   按分数降序逐条判，键盘 ← 不同款 / → 同款 / 空格 跳过。
+   判完立刻进入 summary 重定阈值。 */
+
+/* ============ 检索式校准：选市场款 → 看Top5 → 点哪个是真同款 ============
+   运营要的是「这5个里哪个对」，比问卷式同款/不同款自然。
+   反馈写入 calib 表，喂给经验模型。 */
+
+/* ============ 使用说明：小白也能看懂「在哪找、数据从哪来、怎么操作」 ============ */
+async function viewGuide(){
+  let GP = {thresholds:{same:0.78,high:0.65,similar:0.5,jst_min:0.75}, index_version:"", jst_blend:{clip:0.4,tex:0.6}};
+  try { GP = await api("/system/params"); } catch(e) {}
+  const GT = GP.thresholds || {};
+  const gf = x => Number(x).toFixed(2);
+  const gs = GT.same ?? 0.78, gh = GT.high ?? 0.65, gsim = GT.similar ?? 0.5, gj = GT.jst_min ?? 0.75;
+  const GBC = (GP.jst_blend||{}).clip ?? 0.4, GBT = (GP.jst_blend||{}).tex ?? 0.6;
+  $("#app").innerHTML = `
+    <div class="bar">
+      <div style="font-size:16px;font-weight:680">使用说明 · 一眼看懂怎么用</div>
+      <div class="spacer"></div>
+      <button class="btn" data-go="opp">回到机会点识别</button>
+    </div>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:6px">这套系统帮你做什么</div>
+      <div style="font-size:13px;line-height:1.8;color:var(--ink-2)">
+        一句话：<b>从市场上正在卖得好的款里，找出「我店还没有、聚水潭能拿到货」的款</b>，帮你决定跟哪个款。<br>
+        流程是：<b>市场爆款 → 比对我店 → 找聚水潭同款货源</b>。三个环节的数据来源与规则见下。
+      </div>
+    </div></section>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:10px">① 数据来源（取数逻辑）</div>
+      <div id="gDates" style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px">数据日期加载中…</div>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+        <thead><tr style="text-align:left;border-bottom:1px solid var(--line)">
+          <th style="padding:8px 6px">来源</th><th style="padding:8px 6px">库表</th>
+          <th style="padding:8px 6px">取数规则 / 门槛</th><th style="padding:8px 6px">说明</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--line-soft)">
+            <td style="padding:8px 6px"><b>生意参谋榜单</b></td>
+            <td style="padding:8px 6px;color:var(--ink-3)">yingd.sc_market_rank</td>
+            <td style="padding:8px 6px">文胸类目，<b>排名前 100</b>（rank_top）；同一商品按 item_id 取最新采集日</td>
+            <td style="padding:8px 6px;color:var(--ink-3)">平台官方热销榜，最稳的市场信号</td></tr>
+          <tr style="border-bottom:1px solid var(--line-soft)">
+            <td style="padding:8px 6px"><b>竞店新品</b></td>
+            <td style="padding:8px 6px;color:var(--ink-3)">yingd.tb_jingdian_xinpin</td>
+            <td style="padding:8px 6px">必须回填了 <b>est_list_date</b>（上架日）；<br><b>上架 ≤15 天：付款人数 ≥100；≤30 天：≥200；31–60 天：≥600</b>；>60 天或 0 销量不要</td>
+            <td style="padding:8px 6px;color:var(--ink-3)">新品刚上架销量天然低，门槛卡得紧，进来的都是已起量的</td></tr>
+          <tr style="border-bottom:1px solid var(--line-soft)">
+            <td style="padding:8px 6px"><b>我店在架</b></td>
+            <td style="padding:8px 6px;color:var(--ink-3)">DINO 索引里的 ods</td>
+            <td style="padding:8px 6px">目前只收 <b>miiow猫人官方旗舰店</b>（own_shops），约 2,379 款</td>
+            <td style="padding:8px 6px;color:var(--ink-3)">「比对我店」只在这部分池子里找最像的</td></tr>
+          <tr>
+            <td style="padding:8px 6px"><b>聚水潭供货</b></td>
+            <td style="padding:8px 6px;color:var(--ink-3)">wanpan.jst_dwd_mall_item<br>wanpan.jst_v_sku</td>
+            <td style="padding:8px 6px">在售文胸；主图 + 同款多图（最多 3 张）</td>
+            <td style="padding:8px 6px;color:var(--ink-3)">本地供应链，判断「能不能拿到货」</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:8px;line-height:1.6">
+        「竞店爆款（历史高销量）」已按你的要求停用（2026-12-11），数据仍在库里，随时可恢复。<br>
+        数据来源在「机会点识别」页的<b>市场来源</b>下拉框里切换：生意参谋榜单 / 竞店新品。
+      </div>
+    </div></section>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:10px">② 扫描流水线：一条市场款进来后怎么判</div>
+      <div style="font-size:12.5px;line-height:1.9;color:var(--ink-2)">
+        <b>1. 去重</b>　同一商品取最新采集日；<b>市场款之间不做图分去重</b>（2026-12-15 起，全部保留）。<br>
+        <b>2. 比对我店</b>　DINOv3 整图向量（1024 维）算余弦：<br>
+        　　≥${gf(gs)} → <b>疑似同款</b>（同款·已有）；${gf(gh)}–${gf(gs)} → <b>高度相似</b>；<br>
+        　　${gf(gsim)}–${gf(gh)} → <b>弱相似</b>；${gf(gsim)} 以下按空白处理。<br>
+        <b>3. 找聚水潭</b>　拿<b>市场图</b>直接跟聚水潭款比（2026-12-17 改：<b>结构 0.9 + 颜色 0.1</b>，AUC 0.863；纹理融合与多图加分已停用）：<br>
+        　　整图结构余弦 0.9 + HSV 颜色 0.1；≥${gf(gj)} 判「<b>有货</b>」，否则「无图」。<br>
+        <b>4. 人工判定优先（跨模型继续生效）</b>　你在「同款校准」里判过的，会覆盖算法结论；<b>换模型后旧判定仍然生效</b>。每条判定会记录<b>判定时的模型版本 + 我店候选 + 分数</b>；卡片上若显示「<b>旧口径判定，正在覆盖当前分数</b>」，说明它是旧模型做的，建议到「同款校准」重判一遍。<br>
+        　　· 判定绑定「市场款稳定身份（店名 + 归一化标题）+ 判定时的我店候选」：生意参谋 item_id 每期会变，不按 id 认；我店 Top1 候选变了，旧判定自动失效。<br>
+        <b>5. 新上榜口径</b>　生意参谋榜只留<b>相对上一期的新上榜</b>（上一期也在榜的老面孔全部剔除）；跨期识别用店名 + 归一化标题（item_id 每期会变）。<br>
+        <b>6. 排优先级</b>　热度（排名、销量）× 空白系数（完全空白权重最高）。
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:8px;line-height:1.6">
+        当前索引 <b>${esc(GP.index_version || "")}</b>（DINOv3 ViT-L/16，1024 维，CLS+patch 均值）；
+        切换索引用 <code>switch_index.bat</code>（v3 / back / status）。
+      </div>
+    </div></section>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:10px">③ 四档怎么理解</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+        <div style="background:var(--bg-2);padding:10px;border-radius:8px">
+          <div style="font-weight:650;font-size:12.5px">完全空白·可跟</div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:3px">没找到足够相近的（&lt;${gf(gsim)}）；拍摄/背景差异会压低分数，拿不准点开图确认</div></div>
+        <div style="background:var(--bg-2);padding:10px;border-radius:8px">
+          <div style="font-weight:650;font-size:12.5px">高度相似·先比对</div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:3px">我店有很像的（${gf(gh)}–${gf(gs)}），点开大图确认是不是已有</div></div>
+        <div style="background:var(--bg-2);padding:10px;border-radius:8px">
+          <div style="font-weight:650;font-size:12.5px">弱相似·可参考</div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:3px">只有点沾边（${gf(gsim)}–${gf(gh)}），参考价值低</div></div>
+        <div style="background:var(--bg-2);padding:10px;border-radius:8px">
+          <div style="font-weight:650;font-size:12.5px">同款·已有</div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:3px">我店已经上架（≥${gf(gs)}），不用做；确需跟用卡片「已有同款也要跟（例外加入）」</div></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:8px;line-height:1.6">
+        卡片上三个画像：① 市场在卖的款 → ② 我店已上架最像的款 → ③ 聚水潭可做款。
+        ③ 的分数是拿<b>①市场图</b>比的（不是拿②比）。<br>
+        <b>两把尺子</b>：我店相似分按同款线 ${gf(gs)} 判，聚水潭分按可做线 ${gf(gj)} 判（分数分布不同，不能横向比较）。
+        已覆盖（同款·已有）默认不可加入候选池；确需跟时，用卡片上的「<b>已有同款也要跟（例外加入）</b>」并确认。
+      </div>
+    </div></section>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:6px">④ 怎么让识别越来越准（校准）</div>
+      <div style="font-size:13px;line-height:1.85;color:var(--ink-2)">
+        <b>入口</b>：导航「店铺缺口 · 校准」→「同款校准」。<br>
+        <b>一次判一对</b>：对着一对图（市场款 vs 我店款）判<b>是同款 / 不同款</b>，← 不同款、→ 同款、空格跳过。<br>
+        每判一对有<b>两个作用</b>：① 立即覆盖这一款的判定；② 存为训练数据，累积后重定阈值。<br>
+        <b>换模型后</b>：旧模型判过的会进「旧模型待重判」，分数按当前模型实时重算；判定不计入阈值，建议重判一遍。<br>
+        <b>找同款 · 检索式</b>：选一个市场款 → 看我店 Top5 + 聚水潭 Top5，按「<b>融合分</b>」排序
+        （全局分 + patch 局部匹配，逻辑回归拟合，权重 global 0.51 / patch 1.30）。
+      </div>
+    </div></section>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:6px">⑤ 日常操作</div>
+      <div style="font-size:12.5px;line-height:1.9;color:var(--ink-2)">
+        <b>启动工作台.bat</b>：一键起服务 + 打开浏览器（最常用）。<br>
+        <b>启动后台服务.bat</b>：只起服务。<br>
+        <b>常驻后台.bat</b>：在当前窗口看服务日志。<br>
+        <b>stop_daemon.bat</b>：停服务。<br>
+        <b>switch_index.bat v3 / back / status</b>：切索引（会连带重启）。<br>
+        <b>设置开机自启.bat</b>：登录后自动起服务；<code>设置开机自启.bat off</code> 取消。<br>
+        服务地址 <b>http://127.0.0.1:8848/</b>；守护窗口标题「Selection Workbench - daemon」（最小化即可，别关）。
+      </div>
+    </div></section>
+
+    <section class="sec"><div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:6px">⑥ 其他功能速查</div>
+      <div style="font-size:12.5px;line-height:1.9;color:var(--ink-2)">
+        <b>上新监控</b>：聚水潭最近建款的款，看有没有新款可上（同款已自动去重，只留一条有图的）。<br>
+        <b>差异池 / 候选池</b>：你手动标记过的款——差异池是「不像的」，候选池是「想跟的」。<br>
+        <b>按店铺看缺口</b>：我店哪个店铺的款最少，快速定位空白。
+      </div>
+    </div></section>
+
+    <div style="text-align:center;color:var(--ink-3);font-size:11.5px;padding:12px">
+      有看不懂的地方，或想调整说明内容，直接跟我说。
+    </div>`;
+
+  $("#app").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.view=b.dataset.go;render();});
+  // 最新取数日期（实时查库，每次打开说明页都是最新的）
+  api("/system/data-dates").then(d => {
+    const el = $("#gDates");
+    if (!el) return;
+    const f = v => v ? String(v).slice(5) : "—";
+    el.innerHTML = "最近一次取数：生意参谋 <b>" + f(d.rank) + "</b>　竞店新品 <b>" + f(d.search) + "</b>　"
+      + "聚水潭更新 <b>" + f(d.jst_modified) + "</b>　最近一次扫描 <b>" + (d.scan ? String(d.scan).slice(0,10) : "—") + "</b>"
+      + "　当前索引 <b>" + (d.index_version || "—") + "</b>";
+  }).catch(()=>{});
+}
+
+async function viewRetrieveCalib(){
+  const st = S.retCalib || (S.retCalib = { sources:null, cur:null, result:null, loading:false });
+  if (!st.sources) {
+    try { const d = await api("/calib/retrieve-sources?limit=80"); st.sources = d.items || []; }
+    catch(e){ st.sources = []; toast(e.message, true); }
+  }
+  const cur = st.cur;
+  const q = cur || (st.sources[0]);
+
+  $("#app").innerHTML = `
+    <div class="bar">
+      <div style="font-size:15px;font-weight:680">找同款 · 校准</div>
+      <span class="chip" style="height:34px">共 ${nf(st.sources.length)} 个市场款可校准</span>
+      <div class="spacer"></div>
+      <button class="btn" id="rcBack">← 返回工具区</button>
+    </div>
+    <div class="grid g2" style="align-items:start">
+      <section class="sec card pad">
+        <div class="sec-h"><h2>① 选一个市场款</h2><span class="n">未判过的排前面</span></div>
+        <div style="max-height:640px;overflow:auto;margin-top:6px">
+          ${st.sources.map((x,i)=>`
+            <div class="row ${q && x.source_key===q.source_key && x.source_type===q.source_type?'hl':''}"
+                 data-src="${esc(x.source_type)}" data-key="${esc(x.source_key)}"
+                 style="cursor:pointer;padding:7px 8px;border-radius:8px">
+              <img class="thumb" loading="lazy" src="${esc(x.img_url||PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+              <div style="min-width:0"><div class="t-title" style="font-size:12.5px">${esc(x.title||x.source_key)}</div>
+                <div class="t-sub"><i>${esc(x.shop||srcName(x.source_type))}</i>${x.judged?'<i class="pill ok">已判</i>':''}</div></div>
+            </div>`).join('')}
+        </div>
+      </section>
+      <section class="sec card pad">
+        <div class="sec-h"><h2>② 找最像的 · 点出真同款</h2><span class="n">我店 + 聚水潭各 Top5</span></div>
+        ${!q ? `<div class="empty">请先选一个市场款</div>` : `
+          <div style="display:flex;gap:10px;align-items:center;margin:8px 0 14px;padding:8px;background:var(--bg-2);border-radius:8px">
+            <img src="${esc(q.img_url||PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" style="width:56px;height:56px;object-fit:cover;border-radius:6px">
+            <div style="min-width:0"><div style="font-size:12.5px;font-weight:600">${esc(q.title||q.source_key)}</div>
+              <div style="font-size:11px;color:var(--ink-3)">点右边任一款的「是同款」完成校准</div></div>
+          </div>
+          ${st.loading ? `<div class="empty">正在找最像的款…</div>` : ''}
+          ${['own','jst'].map(tag=>{
+            const list=(st.result||{})[tag]||[];
+            const label=tag==='own'?'我店已上架':'聚水潭可做款';
+            return `<div style="margin-bottom:14px">
+              <div style="font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px">${label}${
+                tag==='jst'?'<span style="font-weight:400;color:var(--ink-3);font-size:11px"> · 一个款多张图时按最像的那张打分排序</span>':''}</div>
+              ${list.length===0?`<div class="t-sub">暂无候选</div>`:list.map(x=>`
+                <div class="row" style="padding:6px 8px">
+                  <img class="thumb" loading="lazy" src="${esc(x.img_url||PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+                  <div style="min-width:0;flex:1"><div class="t-title" style="font-size:12px">${esc(x.title||x.style_code||x.source_key)}</div>
+                    <div class="t-sub"><i>相似 ${pct(x.score)}</i>${x.fused!=null?`<i style="margin-left:6px;color:var(--accent)" title="全局分 + patch 局部匹配的融合分（逻辑回归拟合，排序按它走）">融合 ${pct(x.fused)}</i>`:''}${tag==='jst'&&x.extra_n?`<i class="pill ok" style="margin-left:6px;padding:1px 6px;font-size:10px" title="这个款还有 ${x.extra_n} 张其他图（不同颜色/角度），分数取最像的那张">多图 ${x.extra_n+1} 张</i>`:''}</div></div>
+                  <button class="btn sm primary" data-pick="${esc(x.source_type)}" data-pkey="${esc(x.source_key)}"
+                          data-score="${x.score}">是同款</button>
+                </div>`).join('')}
+            </div>`;
+          }).join('')}
+          <button class="btn" id="rcNone" style="width:100%">这几个都不是同款（下一款）</button>
+        `}
+      </section>
+    </div>`;
+
+  $("#rcBack").onclick = () => { S.toolsSub="calib"; render(); };
+  document.querySelectorAll('[data-src][data-key]').forEach(el=>{
+    el.onclick = async () => {
+      st.cur = { source_type:el.dataset.src, source_key:el.dataset.key,
+                 title:el.querySelector('.t-title')?.textContent,
+                 img_url:el.querySelector('img')?.src };
+      st.result = null; st.loading = true; render();
+      try { st.result = await api("/calib/retrieve", {method:"POST",
+        body:JSON.stringify({query:{source_type:st.cur.source_type,source_key:st.cur.source_key},top_k:5})}); }
+      catch(e){ toast(e.message,true); }
+      st.loading=false; render();
+    };
+  });
+  document.querySelectorAll('[data-pick]').forEach(el=>{
+    el.onclick = async () => {
+      if (!q) return;
+      try {
+        const allCand = [...(st.result?.own||[]), ...(st.result?.jst||[])].map(x=>({
+          source_type:x.source_type, source_key:x.source_key, score:x.score}));
+        const resp = await api("/calib/retrieve-judge", {method:"POST", body:JSON.stringify({
+          query_source_type:q.source_type, query_source_key:q.source_key,
+          picked_source_type:el.dataset.pick, picked_source_key:el.dataset.pkey,
+          picked_score:Number(el.dataset.score), candidates:allCand})});
+        toast(`已记录 ${resp.wrote||1} 条训练数据，正在重训经验模型…`);
+        try {
+          const rt = await api("/calib/retrain", {method:"POST", body:"{}"});
+          toast(rt.ok ? `已重训经验模型：${(rt.summary||[]).slice(-1)[0]||'完成'}` : '记录成功，但重训失败（数据仍在库）');
+        } catch(e){ toast('已记录，重训稍后可手动触发', true); }
+        st.cur=null; st.result=null;
+        if (st.sources) st.sources = st.sources.filter(x=>!(x.source_key===q.source_key&&x.source_type===q.source_type));
+      } catch(e){ toast(e.message,true); }
+      render();
+    };
+  });
+  if ($("#rcNone")) $("#rcNone").onclick = () => { st.cur=null; st.result=null; render(); };
+  // 自动加载第一个的候选
+  if (q && !st.result && !st.loading) {
+    st.loading=true;
+    api("/calib/retrieve",{method:"POST",body:JSON.stringify({
+      query:{source_type:q.source_type,source_key:q.source_key},top_k:5})})
+      .then(d=>{st.result=d}).catch(e=>toast(e.message,true)).finally(()=>{st.loading=false;render();});
+  }
+}
+
+async function viewBatchCalib(){
+  const st = S.batchCalib || (S.batchCalib = { idx:0, items:null, judged:0, pending:0, done:0 });
+  if (!st.items) {
+    try {
+      const d = await api("/calib/pending?limit=200");
+      st.items = d.items || []; st.judged = d.judged || 0; st.pending = d.pending || 0;
+      st.stale = d.stale_in_list || 0; st.staleTotal = d.stale_judged || 0;
+      st.ver = d.current_version || "";
+    } catch(e){ st.items = []; toast(e.message, true); }
+  }
+  const items = st.items;
+  const cur = items[st.idx];
+  const pctDone = items.length ? Math.round(st.idx / items.length * 100) : 100;
+
+  $("#app").innerHTML = `
+    <div class="bar">
+      <div style="font-size:15px;font-weight:680">同款校准 · 一次判一对</div>
+      <span class="chip" style="height:34px">已判 ${nf(st.judged)} · 待判 ${nf(st.pending)}${st.staleTotal ? ` · 旧模型待重判 ${nf(st.staleTotal)}` : ""} · 本轮 ${nf(items.length)} 条</span>
+      <div class="spacer"></div>
+      <button class="btn" id="bcBack">← 返回工具区</button>
+    </div>
+    <div style="font-size:12px;color:var(--ink-3);margin:6px 0 10px">口径：<b>同版型（同厂同款）就算同款</b> —— 品牌标、肩带字母、颜色、SKU 平铺图 / 模特图 / 拍摄角度不同，都不算「不同款」。</div>
+    <div class="card pad" style="margin-bottom:12px">
+      <div style="height:6px;background:var(--accent-soft);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${pctDone}%;background:var(--accent);transition:width .2s"></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:6px">
+        第 ${st.idx+1} / ${items.length} 条 · 已完成 ${pctDone}%
+        &nbsp;·&nbsp; 快捷键：<b>←</b> 不同款 &nbsp; <b>→</b> 同款 &nbsp; <b>空格</b> 跳过 · 每次只记一对
+      </div>
+      ${st.stale ? `<div style="font-size:11.5px;margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--accent-soft);line-height:1.6">
+        本批有 <b>${nf(st.stale)}</b> 条是<b>旧模型</b>判过的（共 ${nf(st.staleTotal)} 条），分数已按当前模型
+        ${st.ver ? `<b>${esc(st.ver)}</b>` : ""}实时重算。旧的判定不计入阈值，建议在本批重判一遍。
+      </div>` : ""}
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button class="btn sm" id="bcSeedJst" title="从最新一轮机会点的「聚水潭可做款」生成待判对">＋ 生成聚水潭待判对</button>
+        <button class="btn sm" id="bcSeedMarket" title="每个榜单/竞店新品取我店最像的前 3 个候选，生成待判对（我店可能有多款相似）">＋ 生成榜单/新品×我店待判对</button>
+        <button class="btn sm" id="bcSeedComp" title="拿索引里的竞店爆款图去和我店全池比，取最像的配对生成待判对">＋ 生成竞店爆款×我店待判对</button>
+        <span style="font-size:11px;color:var(--ink-3)">补充标注（聚水潭对只进训练集，不改「我店有没有」的结论）</span>
+      </div>
+    </div>
+    ${!cur ? `<div class="card empty">${I.check}<b>这一批判完了</b>
+      <div>每对判定已即时覆盖该款结论（下次扫描按你判的走），并存入训练数据供后续重训。</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+        <button class="btn primary" id="bcMore">再取一批</button>
+        <button class="btn" id="bcSummary">看校准汇总</button>
+      </div></div>`
+    : `<div class="card pad">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <div style="font-size:13px;color:var(--ink-2)">相似分 <b style="font-size:19px">${pct(cur.score)}</b>
+          <span style="color:var(--ink-3);font-size:11px">（当前模型实时分）</span></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="bcDiff" title="不是同一个款，快捷键 ←">← 不同款</button>
+          <button class="btn primary" id="bcSame" title="是同一个款，快捷键 →">同款 →</button>
+          <button class="btn ghost" id="bcSkip" title="先跳过，稍后再判">跳过</button>
+        </div>
+      </div>
+      <div class="calib-pair">
+        <div class="imgs">
+          <div>
+            <div class="cl">市场在卖的款 <span style="font-size:11px;color:var(--ink-3);font-weight:400">· 点图看大图</span></div>
+            <img class="zoomable" loading="lazy" referrerpolicy="no-referrer" src="${esc(cur.market_img_url || PLACEHOLDER)}" data-cap="市场款：${esc(cur.market_title || "")}" onerror="this.src='${PLACEHOLDER}'" alt="">
+            <div class="t" style="font-size:12px;margin-top:6px">${esc(cur.market_title || "")}</div>
+            <div class="t" style="font-size:11px;color:var(--ink-3)">${esc(cur.market_shop_name || "")}</div>
+          </div>
+          <div>
+            <div class="cl">${cur.kind === "jst" ? "聚水潭可做款" : "我店已上架款"} <span style="font-size:11px;color:var(--ink-3);font-weight:400">· 点图看大图</span></div>
+            <img class="zoomable" loading="lazy" referrerpolicy="no-referrer" src="${esc(cur.own_img_url || PLACEHOLDER)}" data-cap="${cur.kind === "jst" ? "聚水潭款" : "我店款"}：${esc(cur.own_title || "")}" onerror="this.src='${PLACEHOLDER}'" alt="">
+            <div class="t" style="font-size:12px;margin-top:6px">${esc(cur.own_title || "")}</div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:12px;line-height:1.5">
+        判断口径：同一个款 = 同款（常见：同一件货换了模特图/平铺图/营销文案）。
+        只是风格像、杯型不同、肩带不同 = 不同款。
+      </div>
+    </div>`}
+  `;
+
+  $("#bcBack").onclick = () => { S.toolsSub = "shop"; render(); };
+  // 「看校准汇总」原来把 toolsSub 设成 "calib"，但工具区根本没有这个子页 -> 点了没反应。
+  // 改成真的拉 /api/calib/summary 弹出来。
+  if ($("#bcSummary")) $("#bcSummary").onclick = () => showCalibSummary();
+  if ($("#bcMore")) $("#bcMore").onclick = () => { S.batchCalib = null; render(); };
+  if ($("#bcSeedMarket")) $("#bcSeedMarket").onclick = async () => {
+    try {
+      const r = await api("/calib/seed-market?limit=300&per_opp=3", { method:"POST", body:"{}" });
+      toast(`已生成 ${r.created} 条榜单/新品×我店待判（待判共 ${r.pending_market} 条）`);
+      S.batchCalib = null; render();
+    } catch(e) { toast(e.message, true); }
+  };
+  if ($("#bcSeedComp")) $("#bcSeedComp").onclick = async () => {
+    try {
+      const r = await api("/calib/seed-comp?limit=200", { method:"POST", body:"{}" });
+      toast(`已生成 ${r.created} 条竞店爆款×我店待判（待判共 ${r.pending_comp} 条）`);
+      S.batchCalib = null; render();
+    } catch(e) { toast(e.message, true); }
+  };
+  if ($("#bcSeedJst")) $("#bcSeedJst").onclick = async () => {
+    try {
+      const r = await api("/calib/seed-jst?limit=300&per_opp=3", { method:"POST", body:"{}" });
+      toast(`已生成 ${r.created} 条聚水潭待判（待判共 ${r.pending_jst} 条）`);
+      S.batchCalib = null; render();
+    } catch(e) { toast(e.message, true); }
+  };
+
+  async function showCalibSummary(){
+    const layer = $("#layer");
+    layer.innerHTML = `<div class="mask" id="m"><div class="sheet" style="width:min(560px,100%)">
+      <h3 style="margin-bottom:10px">校准汇总</h3><div id="csumBody" style="font-size:12.5px;color:var(--ink-2)">加载中…</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" id="csumClose">关闭</button></div>
+    </div></div>`;
+    $( "#csumClose" ).onclick = () => layer.innerHTML = "";
+    try {
+      const d = await api("/calib/summary");
+      const rows = [
+        ["当前版本判定数", d.judged],
+        ["同款 / 不同款", (d.same||0) + " / " + (d.diff||0)],
+        ["当前阈值", d.current_threshold],
+        ["建议阈值（按你的判定）", d.suggested_threshold],
+        ["旧模型判定（不计入）", d.legacy_n],
+      ];
+      $("#csumBody").innerHTML = rows.map(([k,v]) => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line-soft)"><span style="color:var(--ink-3)">${k}</span><b>${v == null ? "-" : v}</b></div>`).join("")
+        + `<div style="margin-top:8px;color:var(--ink-3);font-size:11.5px">说明：阈值只统计「当前模型版本」的判定；旧模型判过的需要在本页重判。</div>`;
+    } catch(e) {
+      $("#csumBody").innerHTML = `<span style="color:var(--warn)">取不到汇总：${esc(e.message)}</span>`;
+    }
+  }
+
+  const judge = async (v) => {
+    if (!cur) return;
+    if (v === "") {  // 跳过：只移到下一条
+      st.idx++; render(); return;
+    }
+    try {
+      await api("/calib/judge", { method:"POST",
+        body: JSON.stringify({ pair_key: cur.pk || cur.pair_key, verdict: v }) });
+      st.idx++; st.judged++; st.pending = Math.max(0, st.pending - 1);
+      render();
+      if (st.idx >= items.length) toast("本轮判完！校准汇总已更新");
+    } catch(e){ toast(e.message, true); }
+  };
+  if ($("#bcSame")) $("#bcSame").onclick = () => judge("same");
+  if ($("#bcDiff")) $("#bcDiff").onclick = () => judge("diff");
+  if ($("#bcSkip")) $("#bcSkip").onclick = () => judge("");
+
+  // 键盘快捷键（绑定一次，切走视图时解绑）
+  document.onkeydown = (e) => {
+    if (S.view !== "tools" || S.toolsSub !== "batch") { document.onkeydown = null; return; }
+    if (e.key === "ArrowRight") { e.preventDefault(); judge("same"); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); judge("diff"); }
+    else if (e.key === " ") { e.preventDefault(); judge(""); }
+  };
+}
+
+/* ============ 更新上架日：给竞店新品回填 est_list_date ============ */
+async function viewEstDate(){
+  const body = $("#toolsBody");
+  let st;
+  try { st = await api("/market/est-date-status"); }
+  catch(e){ body.innerHTML = `<div class="card empty"><b>取不到状态</b><div>${esc(e.message)}</div></div>`; return; }
+  const pct = st.total ? Math.round(st.filled/st.total*100) : 0;
+  body.innerHTML = `
+    <div class="card pad">
+      <div style="font-size:15px;font-weight:680;margin-bottom:8px">更新竞店新品的上架日</div>
+      <div style="font-size:13px;line-height:1.8;color:var(--ink-2)">
+        新抓的竞店新品没有上架日就<b>进不了扫描</b>（系统要按上架天数分层、卡付款人数门槛）。<br>
+        点下面的按钮，用商品 ID 对照锚点表估算上架日；<b>只补空缺，不动已填好的</b>。<br>
+        补完后回到「机会点识别」点<b>重新扫描</b>，新抓的款才会出现在看板上。<br>
+        <span style="color:var(--ink-3)">已设置每天自动运行（见「自动任务」页签）；也可随时点下面按钮手动补。</span>
+      </div>
+      <div style="margin:14px 0 8px">
+        <div style="font-size:12px;color:var(--ink-3);margin-bottom:5px">
+          已填上架日 ${nf(st.filled)} / ${nf(st.total)} 条（${pct}%），待补 ${nf(st.missing)} 条
+        </div>
+        <div style="height:8px;background:var(--accent-soft);border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:var(--accent)"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="estRun" ${st.missing===0?"disabled":""}>
+          ${st.missing===0?"全部已有上架日":"回填上架日（"+nf(st.missing)+"条）"}
+        </button>
+        <span id="estMsg" style="font-size:12px;color:var(--ink-3)"></span>
+      </div>
+      <div id="estResult" style="margin-top:12px"></div>
+    </div>`;
+  const btn = $("#estRun");
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    $("#estMsg").textContent = "正在估算并写入，约 1–2 分钟，请勿关闭页面…";
+    try {
+      const r = await api("/market/backfill-est-date", {method:"POST", body:"{}"});
+      const conf = r.confidence || {};
+      $("#estMsg").textContent = "";
+      $("#estResult").innerHTML = `<div class="card" style="padding:12px;background:var(--accent-soft)">
+        <div style="font-size:13px;line-height:1.9">
+          <b>完成：已回填 ${nf(r.applied)} 条</b><br>
+          置信度：高 ${nf(conf['高']||0)} · 中 ${nf(conf['中']||0)} · 低 ${nf(conf['低']||0)}<br>
+          <span style="color:var(--ink-3)">现在可以回「机会点识别」点重新扫描了。</span>
+        </div></div>`;
+      await viewEstDate();  // 刷新进度条
+    } catch(e){
+      btn.disabled = false;
+      $("#estMsg").textContent = "";
+      toast(e.message, true);
+    }
+  };
+}
+
+async function viewAuto(){
+  const body = $("#toolsBody");
+  let st;
+  try { st = await api("/scheduler/status"); }
+  catch(e){ body.innerHTML = `<div class="card empty"><b>取不到定时任务状态</b><div>${esc(e.message)}</div></div>`; return; }
+  const rows = (st.tasks || []).map(t => {
+    const badge = t.running
+      ? `<span class="pill warn">运行中</span>`
+      : (t.last_run ? (t.ok ? `<span class="pill ok">上次成功</span>` : `<span class="pill warn">上次失败</span>`) : `<span class="pill">还没跑过</span>`);
+    return `<div class="card" style="padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:13.5px;font-weight:660">${esc(t.label)} ${badge}</div>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:3px;line-height:1.7">
+            每天 <b>${esc(t.time)}</b> 自动执行 · 下次 <b>${esc(t.next_run)}</b><br>
+            ${t.last_run ? `上次运行：${esc(t.last_run)}${t.elapsed!=null?`（${t.elapsed}s，${esc(t.source||"")}）`:""}<br>${t.msg?`<span style="color:var(--ink-2)">${esc(String(t.msg).slice(0,300))}</span>`:""}` : "暂无运行记录"}
+          </div>
+        </div>
+        <button class="btn sm" data-run="${esc(t.task)}" ${t.running ? "disabled" : ""}>立即运行</button>
+      </div>
+    </div>`;
+  }).join("");
+  body.innerHTML = `<div class="card pad">
+    <div style="font-size:15px;font-weight:680;margin-bottom:6px">每日自动任务</div>
+    <div style="font-size:12.5px;color:var(--ink-3);line-height:1.8;margin-bottom:12px">
+      服务启动后每天按点自动执行（时间在 config.yaml 的 <code>schedule</code> 里可改）。<br>
+      更新上架日放在聚水潭同步（约 07:32 完成）之前一点跑；聚水潭新图索引排在它后面。
+    </div>
+    ${rows}
+    <div style="font-size:11.5px;color:var(--ink-3);margin-top:6px">当前时间：${esc(st.now||"")}</div>
+  </div>`;
+  $$("[data-run]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await api("/scheduler/run", {method:"POST", body: JSON.stringify({task: b.dataset.run})});
+      toast(r.note || "已开始");
+    } catch(e){ toast(e.message, true); }
+    setTimeout(viewAuto, 600);
+  });
+}
+
+async function viewTools(){
+  const sub = S.toolsSub || (S.toolsSub = "shop");
+  $("#app").innerHTML = `
+    <div class="bar">
+      <div class="seg">
+        <button data-ts="shop" class="${sub==="shop"?"on":""}">按店铺看缺口</button>
+        <button data-ts="batch" class="${sub==="batch"?"on":""}" title="一对一判定同款/不同款，每次只判一对，避免模型误解">同款校准</button>
+        <button data-ts="estdate" class="${sub==="estdate"?"on":""}" title="给竞店新品回填预估上架日，回填后重新扫描才会纳入新品筛选">更新上架日</button>
+        <button data-ts="auto" class="${sub==="auto"?"on":""}" title="每天定时自动跑的任务：更新上架日 / 聚水潭新图索引">自动任务</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="chip" style="height:34px">工具区，不进日常选品主流程</span>
+    </div>
+    <div id="toolsBody"></div>`;
+  $$("[data-ts]").forEach(b => b.onclick = () => {
+    S.toolsSub = b.dataset.ts; S.calib = null;
+    // 点「同款校准」要重新取一批待判：否则沿用上次的批次状态，
+    // 上一批判完就会一直显示"这一批判完了"，看起来像点了没反应（2026-12-14 反馈）。
+    if (b.dataset.ts === "batch") S.batchCalib = null;
+    render();
+  });
+  const body = $("#toolsBody");
+  if (sub === "estdate") { await viewEstDate(); return; }
+  if (sub === "auto") { await viewAuto(); return; }
+  if (sub === "batch") { await viewBatchCalib(); return; }   // 单一判定：一次只判一对，避免模型误解
+  if (sub === "shop") {
+    if (!S.shopGap || !S.shopGap.run_id) {
+      try { S.shopGap = await api("/market/shop-gap?sample=6"); }
+      catch(e){ S.shopGap = {shops:[],summary:{},error:e.message}; }
+    }
+    body.innerHTML = shopGapHtml();
+    bindShopGap();
+  }
+}
+
+async function viewOpp(){
+  const f = S.oppF;
+  if (!f.run && !f.run_id){
+    const first = await api("/opportunities?page_size=1");
+    f.run = first;
+    f.run_id = first.run_id || "";
+  }
+  const q = new URLSearchParams({ page:f.page, page_size:20, sort:f.sort });
+  if (f.run_id) q.set("run_id", f.run_id);
+  if (f.type) q.set("opportunity_type", f.type);
+  if (f.status) q.set("status", f.status);
+  if (f.min_score !== "") q.set("min_score", f.min_score);
+  if (f.max_score !== "") q.set("max_score", f.max_score);
+  if (f.title_flag) q.set("title_flag", f.title_flag);
+  if (f.shop) q.set("market_shop", f.shop);
+  if (f.level) q.set("match_level", f.level);
+  if (f.src) q.set("market_source_type", f.src);
+  const d = await api("/opportunities?" + q.toString());
+  const sm = d.summary || {};
+  const hasRun = !!d.run_id;
+  // 独立渲染函数（shopGapHtml / calibHtml）不在这个闭包里，拿不到 d，
+  // 把阈值挂到全局 S 上供它们引用（2026-12-08 修 d is not defined）
+  S.thresholds = d.thresholds || {};
+  S.pools = d.pools || {};
+
+  $("#app").innerHTML = `
+    <div class="bar oppbar">
+      <button class="btn primary" id="oScan">${I.refresh}重新扫描</button>
+      <button class="btn" id="oRuns">扫描历史</button>
+      <button class="btn" id="oScope" title="我店比对的店铺范围">我店范围：${esc((d.own_shops || []).length ? d.own_shops.join(" + ") : "全部店铺")} ▾</button>
+      <div class="spacer"></div>
+      <button class="btn" id="oExp" ${hasRun ? "" : "disabled"}>${I.dl}导出 CSV</button>
+    </div>
+    <details class="opp-meta">
+      <summary>口径与批次说明 <span>${hasRun ? esc(d.run_id) : "尚未扫描"}</span></summary>
+      <div>
+        ${d.pools && d.pools.jst != null ? `<span>聚水潭有图 ${nf(d.pools.jst)} · 我店在架 ${nf(d.pools.ods)} —— 只有有主图的款能参与图片比对</span>` : ""}
+        <span>图片模型：${(S.dates && S.dates.index_version) ? esc(S.dates.index_version) : "—"}（${(S.dates && S.dates.index_version || "").startsWith("dinov3") ? "DINOv3 ViT-L 1024维" : "DINOv2"}）找相似（分档用）；同款候选排序另用局部 patch 匹配（全局分 + patch 融合）。相似分负责排序和档位，仍建议人工看图确认</span>
+        <span>市场池 = 生意参谋榜单（前100）＋ 竞店新品（按上架天数分层卡付款人数门槛）。竞店爆款已停用</span>
+      </div>
+    </details>
+
+    <div class="bar oppbar">
+      <div class="seg" id="oType" title="按我店相似度分层。聚水潭有无货在每个卡片上单独标注">
+        <button data-t="blank" class="${f.type==="blank"?"on":""}" title="我店完全没相近款，可以放心跟">完全空白 ${sm.blank||0}</button>
+        <button data-t="high_similar" class="${f.type==="high_similar"?"on":""}" title="我店有很像的(${Number((S.thresholds||{}).high??0.65).toFixed(2)}-${Number((S.thresholds||{}).same??0.78).toFixed(2)})，先人工比对再决定，别直接判空白">高度相似 ${sm.high_similar||0}</button>
+        <button data-t="weak_similar" class="${f.type==="weak_similar"?"on":""}" title="我店有沾边的(${Number((S.thresholds||{}).similar??0.5).toFixed(2)}-${Number((S.thresholds||{}).high??0.65).toFixed(2)})，弱参考">弱相似 ${sm.weak_similar||0}</button>
+        <button data-t="already_covered" class="${f.type==="already_covered"?"on":""}" title="我店已有同款（模型判定或你人工确认过），不用做">同款·已有 ${sm.already_covered||0}</button>
+        <button data-t="" class="${f.type===""?"on":""}">全部 ${(sm.blank||0)+(sm.high_similar||0)+(sm.weak_similar||0)+(sm.already_covered||0)}</button>
+      </div>
+      ${f.type === "blank" ? `<div style="flex:1 1 100%;font-size:11.5px;line-height:1.5;color:var(--ink-3);margin-top:2px">这一档是我店没找到足够相近款的(&lt;80%)，**不是绝对空白**：拍摄/背景/文案不同会把分数压低，拿不准先点开图确认。但注意聚水潭没主图的款查不到货源，卡片上会标「聚水潭无图」—— 那种先用款号手工翻一遍。</div>` : ""}
+      ${f.type === "high_similar" ? `<div style="flex:1 1 100%;font-size:11.5px;line-height:1.5;color:var(--ink-3);margin-top:2px">这一档我店有很像的款（85%–94%），模型还没判为同款。点开看大图，确认是我店已有就在卡片上点「确认同款」，下次扫描自动归到已有；不是就点「其实不同款」。</div>` : ""}
+      <div class="field"><span>排序</span><select id="oSort">
+        <option value="own_score_desc"${f.sort==="own_score_desc"?" selected":""}>我店相似分 高→低</option>
+        <option value="own_score_asc"${f.sort==="own_score_asc"?" selected":""}>我店相似分 低→高</option>
+        <option value="priority_desc"${f.sort==="priority_desc"?" selected":""}>优先级 高→低</option>
+        <option value="jst_desc"${f.sort==="jst_desc"?" selected":""}>聚水潭相似分 高→低</option>
+        <option value="market_sales_desc"${f.sort==="market_sales_desc"?" selected":""}>市场销量 高→低</option>
+        <option value="new_tier_pay_desc"${f.sort==="new_tier_pay_desc"?" selected":""}>竞店新品：分层+付款人数</option>
+        <option value="heat_desc"${f.sort==="heat_desc"?" selected":""}>榜单排名 前→后</option>
+        <option value="near_desc"${f.sort==="near_desc"?" selected":""}>近邻数 多→少</option>
+      </select></div>
+      <div class="field"><span>市场来源</span><select id="oSrc" title="生意参谋榜单 / 竞店新品(tb_jingdian_xinpin)，市场竞店已停用">
+        <option value=""${!f.src?" selected":""}>全部</option>
+        <option value="rank"${f.src==="rank"?" selected":""}>生意参谋榜单</option>
+        <option value="search"${f.src==="search"?" selected":""}>竞店新品</option>
+      </select></div>
+      <div class="field"><span>我的处理</span><select id="oStatus" title="点过「确认机会 / 加入跟进 / 放弃」的款在这里能筛出来，不用记是哪一条">
+        ${(() => { const sc = d.status_counts || {};
+          const opts = [["","全部",null],["new","未处理",sc.new],["confirmed","已确认",sc.confirmed],
+                        ["following","跟进中",sc.following],["dropped","已放弃",sc.dropped]];
+          return opts.map(([v,label,n]) => `<option value="${v}"${(f.status||"")===v?" selected":""}>${label}${n==null?"":" ("+n+")"}</option>`).join("");
+        })()}
+      </select></div>
+      <div class="field"><span>我店匹配</span><select id="oLevel" title="按我店有没有相近款筛。从「按店铺看缺口」进来时选「完全空白」就是真正的空白款">
+        <option value=""${!f.level?" selected":""}>全部</option>
+        <option value="none"${f.level==="none"?" selected":""}>完全空白</option>
+        <option value="similar"${f.level==="similar"?" selected":""}>有相似的</option>
+        <option value="same"${f.level==="same"?" selected":""}>疑似同款</option>
+      </select></div>
+      <button class="btn" id="oGo">筛选</button>
+      ${f.shop && f.view !== "shopdetail" ? `<button class="btn ghost" id="oShopX" title="清除店铺筛选，回到全部">店铺：${esc(f.shop)} ×</button>` : ""}
+      <button class="btn ghost" id="oReset">重置</button>
+    </div>
+
+
+    ${f.shop && f.view === "shopdetail" ? `<div class="card" style="margin-bottom:10px;padding:10px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="font-size:12.5px;color:var(--ink-2)">正在看 <b>${esc(f.shop)}</b> 的完全空白款 · 共 ${nf(d.total)} 条</span>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn sm" id="oBackShop">← 返回店铺缺口列表</button></div>` : ""}
+
+    ${!hasRun ? `<div class="card empty">${I.chart}<b>还没有扫描过</b>
+      <div>点「重新扫描」把市场爆款跑一遍：市场 → 我店 → 聚水潭。首次运行需要图片索引已建好。</div>
+      <div style="margin-top:14px"><button class="btn primary" id="oScan2">开始扫描</button></div></div>`
+    : d.items.length === 0 ? `<div class="card empty">${I.empty}<b>这一档没有结果</b><div>换个档位或放宽相似度区间试试</div></div>`
+    : d.items.map(r => {
+        const top = jstTop(r);
+        const tname = (d.type_names || {})[r.opportunity_type] || r.opportunity_type;
+        const cls = r.opportunity_type === "blank" ? "up"
+                  : r.opportunity_type === "high_similar" ? "warn" : "";
+        return `<div class="opp">
+          <div class="opp-h">
+            <div style="min-width:0">
+              <div class="t-title" style="font-size:14px">${esc(r.market_title || r.market_item_id)}</div>
+              <div class="t-sub">
+                <i class="pill" style="padding:1px 7px;font-size:10.5px" title="市场来源">${esc(
+                  {comp:"竞店爆款", rank:"生意参谋", search:"竞店新品"}[r.market_source_type] || r.market_source_type || "市场")}</i>
+                <i>${esc(r.market_shop_name || "")}</i>
+                ${r.market_new_tier ? `<i class="pill up" style="padding:1px 7px;font-size:10.5px" title="按预估上架天数分层：≤15天看付款人数≥100，≤30天≥200，31-60天≥600">${esc(r.market_new_tier)}</i>` : ""}
+                ${r.market_est_list_date ? `<i class="pill" style="padding:1px 7px;font-size:10.5px" title="按商品ID线性插值估算，误差约±1周">预计上架 ${esc(String(r.market_est_list_date).slice(5))}</i>` : ""}
+                ${r.market_price == null ? "" : '<i class="price">' + money(r.market_price) + "</i>"}
+                ${r.market_sales_raw ? `<i title="累计付款人数原文">${esc(r.market_sales_raw)}</i>` : (r.market_sales == null ? "" : "<i>销量 " + nf(r.market_sales) + "</i>")}
+                ${r.market_rank_no ? "<i>榜单第 " + r.market_rank_no + "</i>" : ""}
+
+                ${r.hot_reason === "shop_new" ? "" : r.hot_reason === "both" ? "<i>双口径命中</i>" : r.hot_reason === "rank_top" ? "<i>榜单前 N</i>" : "<i>销量达标</i>"}
+              </div>
+            </div>
+            <div class="acts">
+              <span class="pill ${cls}">${esc(tname)}</span>
+              <span class="pill ${r.jst_best_score != null ? "ok" : ""}" title="${r.jst_best_score != null ? "聚水潭找到可做款，原图分 " + Number(r.jst_best_score).toFixed(3) + (r.jst_best_rule_score != null ? "；规则复核分 " + Number(r.jst_best_rule_score).toFixed(3) : "") : "聚水潭没找到有图的可做款"}">聚水潭${r.jst_best_score != null ? "有货 " + pct(r.jst_best_score) : "无图"}${(r.jst_best_rule_tags || []).length ? " · " + esc(r.jst_best_rule_tags.join("/")) : ""}</span>
+              <span class="pill">优先级 ${r.priority_score == null ? "-" : Math.round(r.priority_score)}</span>
+              ${r.status !== "new" ? `<span class="pill ok">${esc({confirmed:"已确认",following:"跟进中",dropped:"已放弃"}[r.status] || r.status)}</span>` : ""}
+            </div>
+          </div>
+
+          <div class="opp-flow">
+            <div class="opp-col">
+              <div class="cl">市场在卖的款<span class="clsub">对标基准</span></div>
+              <div class="opp-item">
+                <img loading="lazy" referrerpolicy="no-referrer" src="${esc(r.market_img_url || PLACEHOLDER)}" onerror="this.src='${PLACEHOLDER}'" alt="">
+                <div class="t">
+                  <div class="n">${esc(r.market_shop_name || "")}</div>
+                  <div class="m">${r.market_price == null ? "" : money(r.market_price) + " · "}${r.market_sales_raw ? esc(r.market_sales_raw) : (r.market_sales == null ? "" : "销量 " + nf(r.market_sales))}</div>
+                  <div class="m" style="margin-top:3px">
+                    ${r.market_item_url ? `<a href="${esc(r.market_item_url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;word-break:break-all;font-size:11px" title="打开市场款商品页">${esc(r.market_item_url)} ↗</a>` : (r.market_item_id ? `<span style="color:var(--ink-3)">${esc(r.market_item_id)}</span>` : "")}
+                  </div>
+                  ${r.market_data_date ? `<div class="m" style="margin-top:2px;color:var(--ink-3)" title="这个市场款的数据最近一次采集/更新的日期（不是聚水潭那份更新日）">数据更新 ${esc(String(r.market_data_date).slice(5))}</div>` : ""}
+                </div>
+              </div>
+            </div>
+            <div class="opp-col">
+              <div class="cl">我店已上架最像的款（同款线 ${((d.thresholds||{}).same ?? 0.78).toFixed(2)}）
+                <span class="pill${r.covered_by && r.covered_by !== "image" ? " judge" : ""}">${esc(
+                  r.opportunity_type !== "already_covered" && r.match_level === "same" ? "人工判定·不同款"
+                  : r.covered_by === "human" ? "人工判定同款"
+                  : r.human_verdict === "similar" ? "人工判定·高度相似（可借鉴）"
+                  : (LEVEL_NAME[r.match_level] || r.match_level || "-")
+                )}</span>
+                ${r.human_verdict_stale ? `<span class="pill warn" title="该人工判定是旧口径（${esc(r.human_verdict_version || "旧模型")}）做的，目前仍优先于算法、覆盖当前分数；建议到「同款校准」重判">旧口径判定，正在覆盖当前分数</span>` : ""}
+
+                ${(() => {
+                  const t = (r.own_top_json || []).filter(x => x.score != null);
+                  if (t.length < 2) return "";
+                  const gap = Number(t[0].score) - Number(t[1].score);
+                  const simThr = Number((S.thresholds||{}).similar ?? 0.5);
+                  // 2026-12-16：先看绝对分是否过相似线，再谈 Top1-Top2 差；低分不能叫「首选明确」
+                  if (Number(r.own_best_score || 0) < simThr) return "";
+                  // Top1 与第二名差多少，决定「这个候选能不能信」。
+                  // 实测：能信的那些 Top1 比第二名高 3–5%；不信的那些只差 0.6–1.7%。
+                  if (gap >= 0.02) return `<span class="pill ok" title="第 1 个比第 2 个高 ${pct(gap)}，且分数过了相似线，基本可以认定就是它">首选明确</span>`;
+                  if (gap < 0.01) return `<span class="pill warn" title="前几个只差 ${pct(gap)}，我店同风格的款太多，排第一的不一定就是那件。点下面「对比候选」自己挑">前几个几乎一样·自己挑</span>`;
+                  return "";
+                })()}
+                ${r.own_near_n > 1 ? `<span class="pill ok">我店另有 ${r.own_near_n - 1} 个也卖</span>` : ""}
+                ${(() => {
+                  const t = r.own_top_json || [];
+                  if (t.length < 5 || r.match_level === "same") return "";
+                  const mg = Number(t[0].score) - Number(t[4].score);
+                  const hiThr = Number((S.thresholds||{}).high ?? 0.65);
+                  if (!(r.own_best_score >= hiThr && mg < 0.02)) return "";
+                  return `<span class="pill warn" title="分数不低，可我店有一批几乎同样高的款（Top1 与 Top5 只差 ${pct(mg)}）。可能是同一款开了多个链接，也可能只是同风格仿款。别信分数，看对比图">分数不低但不像·看下图</span>`;
+                })()}</div>
+              <!-- OWN_GRID_SIMPLIFIED 我店最像候选：5张图上3下2，无文字块；分数贴在图上 -->
+              <div class="own-grid">
+                ${r.match_level === "none"
+                  ? `<div class="nmatch" style="grid-column:1/-1">
+                       <div class="nm-t">没找到足够相近的款（最高 ${pct(r.own_best_score)}）</div>
+                       <div class="nm-s">${nf((d.pools||{}).ods || 0)} 款里最像的也只有 ${pct(r.own_best_score)}，低于 ${pct((d.thresholds||{}).similar_threshold || 0.80)} 的门槛。注意：拍摄/背景/文案不同会把分数压低（2026-12-15 就有一例同款只比到 65%），别直接当空白——先点开图或看「对比候选」确认</div>
+                     </div>`
+                  : reviewedOwnCandidates(r)
+                      .map(x=>{
+                        // 大图下面的说明：标题 · 链接ID · 店铺。链接ID 优先 item_id，
+                        // 我店(ods)的 item_id 常为空，真实链接ID在 source_key 里。
+                        // 我店 ods 的 item_id 可能为空/被写成款号，链接ID 优先 source_key（2026-12-17 修）
+                        const lid = x.source_key || x.item_id;
+                        const cap = [String(x.title || ""),
+                                     lid ? "链接ID " + lid : "",
+                                     x.style_code ? "款号 " + x.style_code : "",
+                                     x.shop_name ? "店铺 " + x.shop_name : ""].filter(Boolean).join(" · ");
+                        return `<div class="og-item${x.first?' first':''}">
+                        <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.img || PLACEHOLDER)}"
+                             onerror="this.src='${PLACEHOLDER}'" data-cap="${esc(cap + (x._rule?.reason ? ' · 规则 ' + x._rule.reason : ''))}">
+                        <b>${pct(x.score)}</b>
+                        ${x._rule?.pills ? `<div class="rule-pills" style="position:absolute;left:4px;right:4px;bottom:24px;display:flex;gap:3px;justify-content:center;flex-wrap:wrap">${x._rule.pills}</div>` : ""}
+                      </div>`;
+                      }).join("")}
+              </div>
+            </div>
+            <div class="opp-col">
+              ${(r.own_jst_codes || []).length ? `
+              <div class="cl">我店在做的款 · 聚水潭款号
+                <span class="pill ok" title="款号字母数字段精确匹配，精度 100%。可以直接拿这个款号去聚水潭查库存或补单">款号已对上</span></div>
+              <div class="opp-item">
+                <img loading="lazy" referrerpolicy="no-referrer" src="${esc((r.own_jst_codes[0]||{}).img_url || r.own_best_img_url || PLACEHOLDER)}"
+                     onerror="this.src='${PLACEHOLDER}'" alt="">
+                <div class="t">
+                  <div class="n"><b>${esc((r.own_jst_codes || []).map(x => x.style_code).join(" / "))}</b></div>
+                  <div class="m">我店在售的就是这个货源，直接查库存/补单</div>
+                  ${(r.own_jst_codes || []).length > 1 ? `<div class="m" style="font-size:10.5px;opacity:.75">另有 ${r.own_jst_codes.length - 1} 个同款编码</div>` : ""}
+                </div>
+              </div>` : `
+              ${(() => {
+                const top = jstTop(r).slice(0, 5);
+                if (!top.length) {
+                  return `<div class="cl">聚水潭在售可做款<span class="clsub">没有匹配到</span></div>
+                    <div class="opp-item"><div class="nmatch" style="flex:1">
+                      <div class="nm-t">聚水潭没找到这个款</div>
+                      <div class="nm-s">可能这个款聚水潭还没上架，或者主图缺失没法比对。拿款号去聚水潭手工翻一遍。</div>
+                    </div></div>`;
+                }
+                const low = Number(r.jst_best_score || 0) < Number((d.thresholds||{}).jst_min ?? 0.75);
+                return `<div class="cl">聚水潭可做款（可做线 ${(Number((d.thresholds||{}).jst_min ?? 0.75)).toFixed(2)}）<span class="clsub">${top.length} 个候选</span></div>
+                  <div class="jst-grid">
+                    ${top.map(x => `
+                      <div class="jg" title="${esc(x.style_code || "")}">
+                        <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.img_url || PLACEHOLDER)}"
+                             onerror="this.src='${PLACEHOLDER}'" alt=""
+                             data-cap="${esc(String(x.style_code || x.source_key || ''))}${x.updated ? ' · 更新 ' + esc(String(x.updated)) : ''}">
+                        <b>${pct(x.score)}</b>
+                        <span>${esc(x.style_code || x.source_key || "")}</span>
+                        ${(x.rule_tags || []).length ? `<div class="rule-pills" style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap">${x.rule_tags.map(t => `<span class="pill ${t === "结构冲突" ? "bad" : "ok"}" style="font-size:10px;padding:1px 5px">${esc(t)}</span>`).join("")}</div>` : ""}
+                        ${x.rule_score != null ? `<i title="规则复核分；仅影响展示顺序，不是模型分数">规则 ${Number(x.rule_score).toFixed(3)}</i>` : ""}
+                        ${x.updated ? `<i title="聚水潭这个款最近更新的日期">更新 ${esc(String(x.updated).slice(5))}</i>` : ""}
+                      </div>`).join("")}
+                  </div>
+                  <div class="m" style="font-size:10.5px;opacity:.72;margin-top:6px;line-height:1.45">
+                    按<b>市场这款</b>的图比出来的（2026-12-14 改口径）。聚水潭一个款有多张图时，
+                    逐张比、取最像的那张，所以颜色不同也能认出来。${low ? "最高分低于可做门槛，点开图人工核对再下单。" : ""}
+                  </div>`;
+              })()}
+              `}
+            </div>
+          </div>
+
+          <div class="acts" style="margin-top:10px;justify-content:flex-start">
+            ${r.opportunity_type === "already_covered" ? "" : `
+            <button class="btn sm${r.status === "confirmed" ? " ok" : ""}" data-ost="${r.id}" data-v="confirmed"
+              ${r.status === "confirmed" ? "disabled" : ""}>${r.status === "confirmed" ? "已确认 ✓" : "确认机会"}</button>
+            <button class="btn sm${r.status === "following" ? " ok" : r.status === "following" ? "" : " primary"}" data-ost="${r.id}" data-v="following"
+              ${r.status === "following" ? "disabled" : ""}>${r.status === "following" ? "跟进中 ✓" : "加入跟进"}</button>
+            <button class="btn sm${r.status === "dropped" ? " warn" : ""}" data-ost="${r.id}" data-v="dropped"
+              ${r.status === "dropped" ? "disabled" : ""}>${r.status === "dropped" ? "已放弃" : "放弃"}</button>`}
+            <button class="btn sm ghost" data-onote="${r.id}">备注</button>
+            ${(r.own_top_json || []).length > 1 ? `<button class="btn sm" data-ocmp='${esc(JSON.stringify({
+              market_img: r.market_img_url, market_title: r.market_title,
+              market_shop: r.market_shop_name, items: (r.own_top_json || []).slice(0, 5),
+            }))}' title="我店候选之间分差很小，排第一的不一定就是那件货。打开大图并排看">对比我店 ${(r.own_top_json || []).length} 个候选</button>` : ""}
+            <button class="btn sm ghost" data-omkt="${esc(r.own_best_source_key || "")}" title="反查：这个我店款，市场上谁在卖、卖多少钱">看我店款的市场同款</button>
+            <button class="btn sm ghost" data-ocand='${esc(JSON.stringify({
+              st:r.market_source_type, sk:r.market_source_key, oid:r.id,
+              mt:r.market_title, mi:r.market_img_url, mshop:r.market_shop_name,
+              own:(r.own_top_json||[]).slice(0,5), jst:jstTop(r).slice(0,5),
+              lv:r.match_level, sc:r.own_best_score, exception: r.opportunity_type === "already_covered"
+            }))}' ${r.opportunity_type === "already_covered" ? 'data-exc="1" title="我店已有同款；仍要加入候选池属于例外动作，会先二次确认"' : 'title="先看我店有没有上架，再决定要不要加入候选池"'} >${r.opportunity_type === "already_covered" ? "已有同款也要跟（例外加入）" : "加入候选池"}</button>
+            ${r.opportunity_type === "already_covered" && r.covered_by && r.covered_by !== "image"
+              ? `<button class="btn sm ghost" data-hv="${r.id}" data-verdict="diff" title="判定错了就点这里，下次扫描会把这条恢复成机会点">其实是不同款</button>`
+              : ""}
+            ${r.covered_by === "human"
+              ? `<button class="btn sm ghost" data-hv="${r.id}" data-verdict="" title="撤销人工判定，回到系统自动判断">撤销人工判定</button>`
+              : ""}
+          </div>
+        </div>`;
+      }).join("")}
+
+    ${hasRun && d.items.length && f.view !== "shop" ? `<div class="pager"><span>共 ${nf(d.total)} 条 · 第 ${d.page} 页</span>
+      <span class="gl">
+        <button class="btn sm" data-pg="${d.page-1}" ${d.page<=1?"disabled":""}>上一页</button>
+        <button class="btn sm" data-pg="${d.page+1}" ${d.page*20>=d.total?"disabled":""}>下一页</button>
+      </span></div>` : ""}
+  `;
+
+  const scan = async () => {
+    const btn = $("#oScan") || $("#oScan2");
+    if (btn){ btn.disabled = true; btn.textContent = "扫描中…"; }
+    const _ver = (S.dates && S.dates.index_version) || "";
+    const _model = _ver.startsWith("dinov3") ? "DINOv3" : (_ver.startsWith("dinov2") ? "DINOv2" : "图片模型");
+    toast(`扫描中：${_model} 比对市场→我店→聚水潭，约半分钟，请勿关闭页面`);
+    try {
+      // 我店范围跟着当前选择走；没选过就用后端配置的默认值（猫人官旗）
+      const shops = Array.isArray(S.oppF.own_shops) ? S.oppF.own_shops : (d.own_shops || []);
+      const r = await api("/opportunities/scan", {
+        method:"POST", body: JSON.stringify({ own_shops: shops })
+      });
+      const pool = r.pools
+        ? `（比对池：我店 ${nf(r.pools.own_ods)} 款${(r.pools.own_shops||[]).length ? "，仅 " + r.pools.own_shops.join("、") : ""} · 聚水潭 ${nf(r.pools.jst)}）`
+        : "";
+      const selfEx = r.stats.self_excluded ? `，已排除我店自有款 ${r.stats.self_excluded} 条` : "";
+      toast(`扫描完成：完全空白 ${r.stats.blank} · 高度相似 ${r.stats.high_similar} · 弱相似 ${r.stats.weak_similar} · 已有同款 ${r.stats.already_covered}${pool}${selfEx}`);
+      S.oppF = Object.assign(S.oppF, { run_id: r.run_id, run: null, page: 1 });
+      S.shopGap = null;      // 店铺缺口是基于批次的，换了批次要重拉
+      render();
+    } catch(e){
+      toast(e.message, true);
+      if (btn){ btn.disabled = false; btn.textContent = "重新扫描"; }
+    }
+  };
+  if ($("#oScan")) $("#oScan").onclick = scan;
+  if ($("#oScan2")) $("#oScan2").onclick = scan;
+
+  if ($("#oScope")) $("#oScope").onclick = () => openOwnScope(d, scan);
+
+  $("#oRuns").onclick = async () => {
+    try {
+      const r = await api("/opportunities/runs");
+      openRuns(r.runs);
+    } catch(e){ toast(e.message, true); }
+  };
+  $("#oExp").onclick = () => {
+    if (!hasRun) return;
+    const q = new URLSearchParams({ run_id: d.run_id });
+    if (f.type) q.set("opportunity_type", f.type);
+    fetch("/api/opportunities/export?" + q.toString(), { headers: S.token ? { Authorization:"Bearer " + S.token } : {} })
+      .then(x => x.blob()).then(b => downloadBlob(b, "opportunities.csv")).catch(() => toast("导出失败", true));
+  };
+  $$("#oType button").forEach(b => b.onclick = () => { f.type = b.dataset.t; f.page = 1; render(); });
+  $("#oGo").onclick = () => {
+    // 2026-12-14 运营要求去掉「我店相似分」区间筛选，这里不再读 oMin/oMax
+    f.sort = $("#oSort").value; f.page = 1; render();
+  };
+  $("#oReset").onclick = () => { S.oppF = Object.assign(S.oppF, { type:"", sort:"own_score_desc", min_score:"", max_score:"", status:"", title_flag:"", shop:"", level:"", src:"", page:1 }); render(); };
+  $$("[data-pg]").forEach(b => b.onclick = () => { f.page = Number(b.dataset.pg); render(); });
+
+  // shop/calib 的绑定已移到 bindShopGap/bindCalib（工具区），机会点视图只保留机会点列表
+  $$("[data-ost]").forEach(b => b.onclick = async () => {
+    try {
+      await api(`/opportunities/${b.dataset.ost}`, { method:"PATCH", body: JSON.stringify({ status: b.dataset.v }) });
+      // render() 会重建整个 #app，滚动位置会被重置到顶部，看起来像"跳转了一下"。
+      // 这里保存并恢复，运营的视线应该停在他刚点的那条上。
+      const keepY = window.scrollY || 0;
+      toast(b.dataset.v === "following" ? "已加入跟进 · 见上方「我的处理 → 跟进中」筛选，按钮已变「跟进中 ✓」"
+          : b.dataset.v === "confirmed" ? "已确认机会 · 见上方「我的处理 → 已确认」，按钮已变「已确认 ✓」"
+          : "已放弃 · 见上方「我的处理 → 已放弃」筛选");
+      render(); loadBadges();
+      window.scrollTo(0, keepY);
+    } catch(e){ toast(e.message, true); }
+  });
+  $$("[data-onote]").forEach(b => b.onclick = () => openOppNote(b.dataset.onote));
+  $$("[data-cv]").forEach(b => b.onclick = () => judgeCalib(b.dataset.pk, b.dataset.cv));
+  $$(".bands .band").forEach(b => b.onclick = () => {
+    S.oppF.min_score = String(b.dataset.lo);
+    S.oppF.max_score = Number(b.dataset.hi) >= 1 ? "" : String(b.dataset.hi);
+    S.oppF.page = 1;
+    render();
+  });
+  if ($("#calMore")) $("#calMore").onclick = async () => { S.calib = null; await loadCalib(); render(); };
+  if ($("#calHist")) $("#calHist").onclick = () => openCalibHistory();
+  $$("[data-shop]").forEach(b => b.onclick = () => {
+    S.oppF.view = "shopdetail"; S.oppF.shop = b.dataset.shop;
+    S.oppF.type = "not_covered"; S.oppF.page = 1;
+    // 缺口 = 完全空白（match_level='none'），不是「所有非已有同款」。
+    // 2026-12-08 运营指出「几乎没相似的不太对」——89%–92% 那批被算成缺口了，
+    // 它们其实是有相似款的。这里加 level=none，只拉真正空白的。
+    S.oppF.level = b.dataset.mode === "blank" ? "none" : "";
+    S.oppF.sort = "own_score_asc";
+    render();
+  });
+  if ($("#oShopX")) $("#oShopX").onclick = () => { S.oppF.shop = ""; S.oppF.level = ""; S.oppF.view = "type"; S.oppF.page = 1; render(); };
+  if ($("#oBackShop")) $("#oBackShop").onclick = () => {
+    S.oppF.shop = ""; S.oppF.level = ""; S.oppF.page = 1;
+    S.view = "tools"; S.toolsSub = "shop"; render();   // 缺口已拆到工具区
+  };
+  if ($("#oLevel")) $("#oLevel").onchange = () => { S.oppF.level = $("#oLevel").value; S.oppF.page = 1; render(); };
+  if ($("#oSrc")) $("#oSrc").onchange = () => { S.oppF.src = $("#oSrc").value; S.oppF.page = 1; render(); };
+  if ($("#oStatus")) $("#oStatus").onchange = () => { S.oppF.status = $("#oStatus").value; S.oppF.page = 1; render(); };
+  $$("[data-omkt]").forEach(b => b.onclick = () => {
+    if (!b.dataset.omkt){ toast("这条没有我店匹配款", true); return; }
+    openOwnMarket(b.dataset.omkt);
+  });
+  $$("[data-ocmp]").forEach(b => b.onclick = () => {
+    try { openCompare(JSON.parse(b.dataset.ocmp || "{}")); }
+    catch(e){ toast("对比数据解析失败", true); }
+  });
+  $$("[data-hv]").forEach(b => b.onclick = async () => {
+    const v = b.dataset.verdict;
+    try {
+      const r = await api(`/opportunities/${b.dataset.hv}`, { method:"PATCH", body: JSON.stringify({ human_verdict: v }) });
+      if (r && r.need_rescan){
+        toast(v === "diff" ? "已记下，重扫一次就会变成机会点" : "已撤销人工判定");
+      } else toast("已保存");
+      render();
+    } catch(e){ toast(e.message, true); }
+  });
+  $$("[data-ocand]").forEach(b => b.onclick = () => {
+    if (b.dataset.exc === "1" && !confirm("这条我店已有同款。确定按「已有同款也要跟」例外加入候选池？")) return;
+    const o = JSON.parse(b.dataset.ocand);
+    // 之前只传 st/sk，把弹层要用的三栏对比数据丢了，导致三栏全空。
+    openAddCandidate({
+      source_type: o.st, source_key: o.sk,
+      mtitle: o.mt, mi: o.mi, market_shop_name: o.mshop,
+      own: o.own || [], jst: o.jst || [], lv: o.lv, sc: o.sc
+    });
+  });
+}
+
+function openRuns(runs){
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet">
+    <h3>扫描历史</h3>
+    <div class="hint">每次扫描独立成一批，只有最近一批会推送到首屏。点一批可以回看当时的结果。</div>
+    ${runs.length === 0 ? `<div class="empty">${I.empty}<b>还没有扫描记录</b></div>` : `
+    <div class="rows">${runs.map(r => `
+      <div class="row" style="cursor:pointer" data-run="${esc(r.run_id)}">
+        <div style="width:44px;height:44px;border-radius:9px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3)">${esc((r.created_at||"").slice(5,10))}</div>
+        <div><div class="t-title">${esc(r.run_id)}</div>
+          <div class="t-sub"><i>共 ${nf(r.total)} 条</i><i>空白 ${nf(r.blank ?? 0)}</i><i>高度相似 ${nf(r.high_similar ?? 0)}</i><i>弱相似 ${nf(r.weak_similar ?? 0)}</i><i>已有 ${nf(r.covered)}</i></div></div>
+        <div class="acts"><span class="pill">查看</span></div>
+      </div>`).join("")}</div>`}
+  </div></div>`;
+  layer.querySelectorAll("[data-run]").forEach(el => el.onclick = () => {
+    S.oppF.run_id = el.dataset.run; S.oppF.page = 1; layer.innerHTML = ""; render();
+  });
+}
+
+// 反查：这个我店款，市场上有谁在卖。走 /api/own/similar，与市场款→我店款同一套口径。
+// 已判记录：回看 + 改判。
+// 运营 2026-12-08「校准的数据我想再次维护到里面，因为可能是你前面判断不准确」——
+// 判定不是一次性写死的，换模型、看错图都要能回头改。
+async function openCalibHistory(){
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet" style="width:min(920px,100%)">
+    <h3>已判记录</h3>
+    <div class="hint">「判定时」和「现在」两个分数不一致，说明中间换过模型——这类记录在阈值计算里会被自动排除（按索引版本过滤）。可以直接改判。</div>
+    <div id="chBody"><div class="empty">加载中…</div></div>
+  </div></div>`;
+  const box = $("#chBody");
+  let d;
+  try { d = await api("/calib/judged?limit=200"); }
+  catch(e){ box.innerHTML = `<div class="empty"><b>取不到</b><div>${esc(e.message)}</div></div>`; return; }
+
+  const items = d.items || [];
+  if (!items.length) {
+    box.innerHTML = `<div class="empty">${I.empty}<b>还没判过</b><div>回到校准视图判几条</div></div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="hint" style="margin-bottom:10px">共 ${nf(items.length)} 条，其中 ${nf(d.stale_count)} 条是旧索引版本判的（不参与当前阈值）</div>
+    <div class="rows">${items.map(x => `
+      <div class="ch-row">
+        <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.market_img_url || PLACEHOLDER)}"
+             onerror="this.src='${PLACEHOLDER}'" alt="">
+        <img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.own_img_url || PLACEHOLDER)}"
+             onerror="this.src='${PLACEHOLDER}'" alt="">
+        <div style="min-width:0;flex:1">
+          <div class="t-title" style="font-size:12.5px">${esc(String(x.market_title || "").slice(0, 40))}</div>
+          <div class="t-sub">
+            <i class="${x.verdict === "same" ? "ok" : "warn"}">${x.verdict === "same" ? "同款" : "不同款"}</i>
+            <i>判定时 ${x.score_at_judge == null ? "-" : (x.score_at_judge * 100).toFixed(1) + "%"}</i>
+            ${x.score_now != null && x.score_at_judge != null && Math.abs(x.score_now - x.score_at_judge) > 0.001
+              ? `<i style="color:var(--warn)">现在 ${(x.score_now * 100).toFixed(1)}%</i>` : ""}
+            ${x.stale ? `<i style="color:var(--warn)">旧版本 ${esc(x.index_version || "")}</i>` : ""}
+            ${x.tag ? `<i>${esc(x.tag)}</i>` : ""}
+          </div>
+        </div>
+        <div class="acts">
+          <button class="btn sm" data-cj="${esc(x.pair_key)}" data-v="same">改判同款</button>
+          <button class="btn sm" data-cj="${esc(x.pair_key)}" data-v="diff">改判不同款</button>
+          <button class="btn sm ghost" data-cj="${esc(x.pair_key)}" data-v="">撤销</button>
+        </div>
+      </div>`).join("")}</div>`;
+
+  box.querySelectorAll("[data-cj]").forEach(b => b.onclick = async () => {
+    try {
+      await api("/calib/judge", { method: "POST", body: JSON.stringify({ pair_key: b.dataset.cj, verdict: b.dataset.v }) });
+      toast(b.dataset.v === "" ? "已撤销" : "已改判");
+      S.calib = null;
+      await openCalibHistory();
+      render();
+    } catch(e){ toast(e.message, true); }
+  });
+}
+
+// 候选对比：左市场款 + 右边我店 Top5 大图并排。
+// 为什么会需要这个：我店两千多款里「小胸聚拢无痕」高度同质化，
+// Top1 到 Top5 的分差只有 0.6%–1.7%（实测），Top1 只是这堆里随机冒出来的那个，
+// 真同款经常排在第 2–5。所以不能只给一个候选，得让他一眼看全 5 个自己挑。
+function openCompare(payload){
+  const layer = $("#layer");
+  const p = typeof payload === "string" ? JSON.parse(payload) : payload;
+  const cands = p.items || [];
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet" style="width:min(980px,100%)">
+    <h3>我店最像的 ${cands.length} 组，哪个是你要找的那件</h3>
+    <div class="hint">分数都在 ${cands.length ? Math.min(...cands.map(c => c.score)).toFixed(3) + "–" + Math.max(...cands.map(c => c.score)).toFixed(3) : "-"} 之间——
+      这个区间里全是我店同风格的款，<b>排第一的不一定就是那件货</b>。看细节自己挑。</div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--accent-soft)">
+        <div class="side" style="font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:6px">市场款（要找的）</div>
+        <div style="display:flex;gap:12px;align-items:flex-start;min-width:0">
+          <img referrerpolicy="no-referrer" src="${esc(p.market_img || PLACEHOLDER)}"
+               onerror="this.src='${PLACEHOLDER}'" style="width:150px;height:150px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none" alt="">
+          <div style="min-width:0"><div style="font-size:12.5px;line-height:1.5">${esc(p.market_title || "")}</div>
+            <div style="font-size:11.5px;color:var(--ink-3);margin-top:4px">${esc(p.market_shop || "")}</div></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+        ${cands.map((c, i) => `
+          <div style="border:1px solid ${i === 0 ? "var(--accent)" : "var(--line)"};border-radius:12px;padding:8px;min-width:0">
+            <div style="font-size:11px;color:var(--ink-3);display:flex;justify-content:space-between;margin-bottom:5px">
+              <span>第 ${i + 1} 个</span><b style="color:var(--ink-2)">${(c.score * 100).toFixed(1)}%</b></div>
+            <img loading="lazy" referrerpolicy="no-referrer" src="${esc(c.img_url || PLACEHOLDER)}"
+                 onerror="this.src='${PLACEHOLDER}'" style="width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:9px;background:#fff;border:1px solid var(--line);display:block" alt="">
+            <div style="font-size:11px;line-height:1.4;margin-top:5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(c.title || "")}</div>
+          </div>`).join("")}
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="cmpClose">关闭</button></div>
+  </div></div>`;
+  $("#cmpClose").onclick = () => layer.innerHTML = "";
+}
+
+async function openOwnMarket(ownKey){
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet">
+    <h3>这个我店款，市场上谁在卖</h3>
+    <div class="hint">用与「市场款 → 我店款」完全相同的模型和口径反查，不另立标准。分数只用于排序，同款仍需人工确认。</div>
+    <div id="omBody"><div class="empty">查询中…</div></div>
+  </div></div>`;
+  const box = $("#omBody");
+  try {
+    const d = await api(`/own/similar?own_key=${encodeURIComponent(ownKey)}&top_n=12`);
+    const o = d.own || {};
+    const codes = (o.jst_codes || []).map(x => x.style_code);
+    box.innerHTML = `
+      <div style="display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px dashed var(--line)">
+        <img loading="lazy" referrerpolicy="no-referrer" src="${esc(o.img_url || PLACEHOLDER)}"
+             onerror="this.src='${PLACEHOLDER}'" style="width:82px;height:82px;border-radius:10px;object-fit:cover;border:1px solid var(--line);flex:none" alt="">
+        <div style="min-width:0;flex:1">
+          <div class="t-title" style="font-size:13.5px">${esc(o.title || o.source_key || "")}</div>
+          <div class="t-sub"><i>${esc(o.shop_name || "")}</i>${o.style_code ? `<i>款号 ${esc(o.style_code)}</i>` : ""}</div>
+          <div class="jst-code" style="margin-top:5px">${codes.length
+            ? "聚水潭款号 <b>" + esc(codes.join(" / ")) + "</b>"
+            : "聚水潭未找到对应款号（我店 72% 的文胸商品没填商家编码，款号对不上不代表没货）"}</div>
+        </div>
+      </div>
+      ${d.count === 0 ? `<div class="empty" style="margin-top:14px">${I.empty}<b>市场池里没有相近的款</b><div>低于 ${pct((d.params||{}).min_score || 0.86)} 的都不列</div></div>` : `
+      <div class="hint" style="margin:14px 0 8px">市场相似款 ${nf(d.count)} 条，按相似分排序</div>
+      <div class="rows">${(d.market || []).map(m => `
+        <div class="row">
+          <img loading="lazy" referrerpolicy="no-referrer" src="${esc(m.img_url || PLACEHOLDER)}"
+               onerror="this.src='${PLACEHOLDER}'" style="width:52px;height:52px;border-radius:9px;object-fit:cover;border:1px solid var(--line);flex:none" alt="">
+          <div style="min-width:0">
+            <div class="t-title" style="font-size:12.5px">${esc(m.title || "（源表未提供标题）")}</div>
+            <div class="t-sub"><i>${esc(m.shop_name || "")}</i>
+              ${m.price == null ? "" : '<i class="price">' + money(m.price) + "</i>"}
+              ${m.sales == null ? "" : "<i>销量 " + nf(m.sales) + "</i>"}
+              <i>${esc(m.source_type)}</i></div>
+          </div>
+          <div class="acts"><span class="pill ${m.same ? "ok" : ""}">${pct(m.score)}</span></div>
+        </div>`).join("")}</div>`}
+      <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        <button class="btn" id="omClose">关闭</button></div>`;
+    $("#omClose").onclick = () => layer.innerHTML = "";
+  } catch(e){
+    box.innerHTML = `<div class="empty"><b>查询失败</b><div>${esc(e.message)}</div></div>`;
+  }
+}
+
+// 我店比对范围：勾选参与「我店有没有同款」比对的店铺。
+// 运营 2026-12-06 要求「先依照猫人官旗店的来，古今和欧迪芬这些店先不放」。
+function openOwnScope(d, onConfirm){
+  const layer = $("#layer");
+  const cur = Array.isArray(S.oppF.own_shops) ? S.oppF.own_shops : (d.own_shops || []);
+  const opts = d.own_shop_options || [];
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet">
+    <h3>我店比对范围</h3>
+    <div class="hint">只有勾选的店铺参与「我店有没有同款」的比对。逐个店推进比一次铺全部稳，
+      同款判定也不会被跨品牌铺货稀释。<b>一个都不勾 = 看全部店铺。</b>改完立即重扫一遍。</div>
+    <div class="rows">
+      ${opts.map(o => `
+        <label class="row" style="cursor:pointer;align-items:center">
+          <input type="checkbox" data-scope="${esc(o.shop_name)}" ${cur.includes(o.shop_name) ? "checked" : ""}
+                 style="width:18px;height:18px;flex:none;margin-right:2px">
+          <div style="min-width:0"><div class="t-title" style="font-size:13px">${esc(o.shop_name)}</div>
+            <div class="t-sub"><i>索引里 ${nf(o.count)} 个款</i></div></div>
+        </label>`).join("") || `<div class="empty">索引里没有我店店铺信息</div>`}
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:16px">
+      <button class="btn ghost" id="scAll">全选</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="scCancel">取消</button>
+        <button class="btn primary" id="scOk">按这个范围重扫</button>
+      </div>
+    </div>
+  </div></div>`;
+  const boxes = () => [...layer.querySelectorAll("[data-scope]")];
+  $("#scAll").onclick = () => boxes().forEach(b => b.checked = true);
+  $("#scCancel").onclick = () => layer.innerHTML = "";
+  $("#scOk").onclick = () => {
+    const picked = boxes().filter(b => b.checked).map(b => b.dataset.scope);
+    S.oppF.own_shops = picked;      // 空数组 = 全部店铺，后端按这个语义处理
+    layer.innerHTML = "";
+    onConfirm();
+  };
+}
+
+function openOppNote(id){
+  const layer = $("#layer");
+  layer.innerHTML = `<div class="mask" id="m"><div class="sheet">
+    <h3>机会点备注</h3>
+    <div class="hint">记下为什么不跟、或者跟的时候要注意什么，下次扫描还在。</div>
+    <textarea class="inp" id="oppNote" placeholder="例如：已让供应链确认面料，下周报价"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" id="onCancel">取消</button><button class="btn primary" id="onSave">保存</button></div>
+  </div></div>`;
+  $("#onCancel").onclick = () => layer.innerHTML = "";
+  $("#onSave").onclick = async () => {
+    try {
+      await api(`/opportunities/${id}`, { method:"PATCH", body: JSON.stringify({ note: $("#oppNote").value }) });
+      layer.innerHTML = ""; toast("备注已保存"); render();
+    } catch(e){ toast(e.message, true); }
+  };
+}
+
+/* ============================ 下载 ============================ */
+function downloadBlob(blob, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ============================ 事件绑定与启动 ============================ */
+$("#btnToken").onclick = openTokenModal;
+$("#layer").addEventListener("click", (e) => { if (e.target.classList.contains("mask")) e.currentTarget.innerHTML = ""; });
+boot();
+
+/* ===== 相似度优化面板 v1（离线数据，不调用后端） ===== */
+// 相似度优化面板（离线数据版，不请求后端）
+// 用于工作台展示当前训练准入、可提升项与冻结边界。
+/* ===== 相似度规则复核：只影响展示与人工复核顺序，不改后端分数 ===== */
+const COLOR_WORDS = ["黑","白","肤","粉","蓝","红","灰","米","裸","杏","紫","绿","咖"];
+const STRUCT_WORDS = ["细肩带","宽肩带","无肩带","抹胸","吊带","背心","运动","聚拢","哺乳","前扣","美背"];
+function normText(x){ return String(x || "").toLowerCase(); }
+function extractStyleCode(x){
+  const raw = String(x || "");
+  const m = raw.match(/([A-Za-z0-9\-]+)产品明细\d/);
+  if (m) return m[1].toUpperCase();
+  const m2 = raw.match(/([A-Za-z0-9\-]{4,})/);
+  return m2 ? m2[1].toUpperCase() : "";
+}
+function colorsIn(x){
+  const t = String(x || "");
+  return COLOR_WORDS.filter(c => t.includes(c));
+}
+function structsIn(x){
+  const t = String(x || "");
+  return STRUCT_WORDS.filter(c => t.includes(c));
+}
+function simRuleReview(market, cand){
+  if (!S.simRuleEnabled) return {score: Number(cand.score || 0), level:"off", pills:"", reason:""};
+  const mt = [market.title, market.shop, market.style_code].join(" ");
+  const ct = [cand.title, cand.shop, cand.style_code, cand.source_key].join(" ");
+  const ms = extractStyleCode(market.style_code || market.title || market.source_key);
+  const cs = extractStyleCode(cand.style_code || cand.source_key || cand.title);
+  const mc = colorsIn(mt), cc = colorsIn(ct);
+  const colorOnly = ms && ms === cs && mc.length && cc.length && !mc.some(c => cc.includes(c));
+  const mStruct = structsIn(mt), cStruct = structsIn(ct);
+  const structConflict = mStruct.some(a => cStruct.some(b => a !== b && (a.includes("肩带") || b.includes("肩带"))));
+  let delta = 0, level = "ok", pills = [], reason = [];
+  if (ms && ms === cs){ delta += 0.02; level="ok"; pills.push('<span class="pill ok" title="产品明细前款号一致；产品明细1/2/3是SKU/件数变体">款号一致</span>'); reason.push("同款号"); }
+  if (colorOnly){ delta += 0.01; pills.push('<span class="pill ok" title="款号一致时颜色差异不作为不同款证据">颜色差异·不判diff</span>'); reason.push("颜色差异"); }
+  if (structConflict){ delta -= 0.12; level="bad"; pills.push('<span class="pill bad" title="细肩带/宽肩带等结构差异，需人工复核">结构冲突·细/宽肩带</span>'); reason.push("结构冲突"); }
+  if (!pills.length){ pills.push('<span class="pill" title="未命中规则，保持原模型顺序">规则未命中</span>'); }
+  return {score: Number(cand.score || 0) + delta, level, pills:pills.join(""), reason:reason.join("/")};
+}
+function reviewedOwnCandidates(r){
+  const market = {title:r.market_title, shop:r.market_shop_name, style_code:"", source_key:r.market_source_key};
+  const base = [ {img:r.own_best_img_url, score:r.own_best_score, title:r.own_best_title,
+                  item_id:r.own_best_item_id, source_key:r.own_best_source_key,
+                  style_code:r.own_best_style_code, shop_name:r.own_best_shop_name, first:true},
+                 ...(r.own_top_json || []).slice(1,5).map(x=>({img:x.img_url, score:x.score, title:x.title,
+                  item_id:x.item_id, source_key:x.source_key, style_code:x.style_code, shop_name:x.shop_name})) ];
+  return base.map(x => ({...x, _rule:simRuleReview(market, x)}))
+             .sort((a,b) => b._rule.score - a._rule.score)
+             .map((x,i) => ({...x, first:i===0}));
+}
+
+const SIM_OPT_DATA = {
+  status: "MODEL_EXPERIMENTS_FROZEN",
+  mainReadyGroups: 0,
+  trainingExperiment: {
+    status: "OFFLINE_TRAINING_DONE_NO_PRODUCTION_CHANGE",
+    n: 354, same: 172, diff: 182,
+    cvAuc: { baseline: 0.8404, logistic: 0.8368, hgb: 0.8228 },
+    thresholdF1: { threshold: 0.695, precision: 0.7486, recall: 0.7791, f1: 0.7635 },
+    thresholdPrecision085: { threshold: 0.740, precision: 0.8516, recall: 0.6337, f1: 0.7267 },
+    roiPairs: 3,
+    conclusion: "New rankers did not beat baseline; ROI data insufficient. Keep baseline, tune threshold offline only."
+  },
+  funnel: {
+    groups: 18,
+    pairs: 122,
+    confirmedPairs: 24,
+    mappingPairPassRate: 0.1967,
+    dualLabelConfirmedGroups: 3,
+    dualLabelGroupYield: 0.1667,
+    identityAuditedGroups: 3,
+    identityPassedGroups: 0,
+    identityPassRate: 0
+  },
+  rules: [
+    { name: "图片相似为主", status: "已采用", note: "竞店款↔聚水潭/我店候选以图片相似度为主；品牌不参与图片匹配排序。" },
+    { name: "同款多颜色实例", status: "已采用", note: "同一 style_group 下的不同颜色实例独立标注；颜色差异不构成 diff。" },
+    { name: "产品明细款号规则", status: "已采用", note: "产品明细前的款号是真款号；产品明细1/2/3 是同款 SKU/件数变体。" },
+    { name: "结构差异硬规则", status: "已采用", note: "细肩带/宽肩带、杯型、领口、下扒差异属于结构差异；可压低同款置信。" },
+    { name: "raw_id 不作主键", status: "已采用", note: "raw_id 常混入无关商品；只作为源记录线索，不作为商品组主键。" },
+    { name: "ROI 与训练", status: "冻结", note: "ROI 特征、训练、效果评估、阈值调整仍在冻结；本轮只改展示与复核顺序。" }
+  ],
+  trainingLayers: [
+    {
+      layer: "可研究，但不能直接训练",
+      level: "research",
+      items: [
+        { name: "原图特征 baseline", source: "own v1 / JST v1 baseline", why: "可作为对照基线，衡量结构 ROI 是否真的提升。", use: "仅实验设计参考" },
+        { name: "人工结构规则", source: "细肩带/宽肩带、杯型、领口、下扒", why: "可作为难例解释和人工复核规则，不是可训练特征。", use: "规则与标注先验" }
+      ]
+    },
+    {
+      layer: "规则验证数据，不进主实验",
+      level: "validation",
+      items: [
+        { name: "G0019", source: "款式/颜色实例规则验证", why: "coverage 候选通过但 clean ROI=0，主实验不准入。", use: "规则验证" },
+        { name: "G0002", source: "实例标注与 coverage audit", why: "双端点可用 10 对，但只有一个商品组，不能支撑跨组泛化。", use: "审计样本" },
+        { name: "h2Ex / 01dRsx 人工规则", source: "用户人工确认", why: "款号规则和肩带结构规则可用于标注，但对应组未通过身份准入。", use: "人工证据" }
+      ]
+    },
+    {
+      layer: "冻结，禁止训练",
+      level: "frozen",
+      items: [
+        { name: "VOYG / AzsZdTc / NQVt / 01dRsx", source: "身份审计失败组", why: "图片映射通过但商品身份或结构冲突，不能进入 ROI 或训练。", use: "禁止" },
+        { name: "所有新 ROI 特征", source: "ROI 特征提取", why: "尚未获得单独放行。", use: "禁止" },
+        { name: "阈值调整 / 效果评估", source: "模型实验", why: "主实验 ready 商品组=0，冻结。", use: "禁止" }
+      ]
+    }
+  ],
+  optimizations: [
+    { title: "先扩大独立双标签商品组", detail: "当前瓶颈不是 ROI 标注能力，而是身份清晰、映射可信、same/diff 双标签的独立商品组数量。", priority: "P0" },
+    { title: "把 raw_id 从主键降级为线索", detail: "raw_id 多次混入无关商品，不能作为商品组主键；应以款号+商品明细+图片归属+跨组复用共同判定。", priority: "P0" },
+    { title: "引入结构差异硬规则", detail: "颜色差异忽略；细肩带/宽肩带、杯型、领口、下扒差异作为人工复核和难例挖掘规则。", priority: "P1" },
+    { title: "建立可训练数据准入标签", detail: "训练表必须带 identity_status、coverage_status、clean_roi、instance_overlap、style_group、color_instance_id。", priority: "P1" },
+    { title: "ROI 特征只做候选研究", detail: "在组级身份审计通过、ROI 人工复核、coverage audit 通过前，ROI 特征不得进入训练。", priority: "P0" }
+  ]
+};
+
+async function viewSimilarityOptimization(){
+  const d = SIM_OPT_DATA;
+  const pct = (x) => (Number(x) * 100).toFixed(1) + "%";
+  const layerCls = { research:"warn", validation:"mid", frozen:"bad" };
+  const layerName = { research:"可研究·不可训练", validation:"规则验证·不进主实验", frozen:"冻结·禁止训练" };
+  $("#app").innerHTML = `
+    <div class="card pad" style="margin:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 style="margin:0 0 6px">相似度优化与训练准入</h2>
+          <div class="muted">图像优先：同款多颜色、款号变体、结构差异、raw_id 降级；品牌不参与图片相似度排序。</div>
+          <div class="m" id="simRuleState" style="margin-top:6px"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="simToggleRules">规则复核：开启</button>
+          <span class="pill ${d.mainReadyGroups ? 'ok' : 'bad'}">主实验 ready 商品组：${d.mainReadyGroups}</span>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px">
+        <div class="card"><div class="m">审计组</div><div style="font-size:26px;font-weight:700">${d.funnel.groups}</div></div>
+        <div class="card"><div class="m">审计 pair</div><div style="font-size:26px;font-weight:700">${d.funnel.pairs}</div></div>
+        <div class="card"><div class="m">映射通过率</div><div style="font-size:26px;font-weight:700">${pct(d.funnel.mappingPairPassRate)}</div></div>
+        <div class="card"><div class="m">身份通过率</div><div style="font-size:26px;font-weight:700;color:#c8342b">${pct(d.funnel.identityPassRate)}</div></div>
+      </div>
+
+      <h3 style="margin:22px 0 10px">离线训练与阈值评测</h3>
+      <div class="card" style="padding:14px;margin-bottom:10px">
+        <div class="m">状态：${esc(d.trainingExperiment.status)}</div>
+        <div style="margin-top:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+          <div class="card"><div class="m">样本</div><b>${d.trainingExperiment.n}</b></div>
+          <div class="card"><div class="m">baseline AUC</div><b>${d.trainingExperiment.cvAuc.baseline.toFixed(4)}</b></div>
+          <div class="card"><div class="m">logistic AUC</div><b>${d.trainingExperiment.cvAuc.logistic.toFixed(4)}</b></div>
+          <div class="card"><div class="m">HGB AUC</div><b>${d.trainingExperiment.cvAuc.hgb.toFixed(4)}</b></div>
+        </div>
+        <div class="m" style="margin-top:10px">
+          F1 阈值 ${d.trainingExperiment.thresholdF1.threshold}（precision ${pct(d.trainingExperiment.thresholdF1.precision)} / recall ${pct(d.trainingExperiment.thresholdF1.recall)}）；
+          高精确阈值 ${d.trainingExperiment.thresholdPrecision085.threshold}（precision ${pct(d.trainingExperiment.thresholdPrecision085.precision)} / recall ${pct(d.trainingExperiment.thresholdPrecision085.recall)}）。
+        </div>
+        <div class="hint" style="margin-top:8px">${esc(d.trainingExperiment.conclusion)} ROI 仅 ${d.trainingExperiment.roiPairs} 对，不能训练。</div>
+      </div>
+
+      <h3 style="margin:22px 0 10px">已确认规则</h3>
+      <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+        ${d.rules.map(r => `
+          <div class="card" style="padding:12px">
+            <div style="display:flex;justify-content:space-between;gap:8px">
+              <b>${esc(r.name)}</b>
+              <span class="pill ${r.status.includes('瓶颈') || r.status.includes('冻结') ? 'bad' : 'ok'}">${esc(r.status)}</span>
+            </div>
+            <div class="m" style="margin-top:6px">${esc(r.note)}</div>
+          </div>
+        `).join("")}
+      </div>
+
+      <h3 style="margin:22px 0 10px">训练数据分层</h3>
+      ${d.trainingLayers.map(L => `
+        <div class="card" style="padding:14px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <b>${esc(layerName[L.level] || L.layer)}</b>
+            <span class="pill ${layerCls[L.level] || 'mid'}">${esc(L.layer)}</span>
+          </div>
+          <div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+            ${L.items.map(it => `
+              <div class="card" style="padding:10px">
+                <div><b>${esc(it.name)}</b></div>
+                <div class="m" style="margin-top:5px">来源：${esc(it.source)}</div>
+                <div class="m" style="margin-top:5px">${esc(it.why)}</div>
+                <div style="margin-top:8px"><span class="pill ${L.level === 'frozen' ? 'bad' : L.level === 'research' ? 'warn' : 'ok'}">${esc(it.use)}</span></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("")}
+
+      <h3 style="margin:22px 0 10px">优化优先级</h3>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:#f7f8f7"><th style="padding:10px;text-align:left">优先级</th><th style="padding:10px;text-align:left">优化项</th><th style="padding:10px;text-align:left">说明</th></tr></thead>
+          <tbody>
+            ${d.optimizations.map(o => `
+              <tr style="border-top:1px solid #eceeed">
+                <td style="padding:10px"><span class="pill ${o.priority === 'P0' ? 'bad' : 'warn'}">${o.priority}</span></td>
+                <td style="padding:10px"><b>${esc(o.title)}</b></td>
+                <td style="padding:10px" class="m">${esc(o.detail)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="hint" style="margin-top:16px">
+        当前结论：可提升相似度的不是“更多训练行”，而是“身份清晰、归属稳定、双标签可信的独立商品组”。在准入前，工作台只展示规则与审计结果，不触发训练。
+      </div>
+    </div>`;
+  bindSimilarityOptimization();
+}
+
+function bindSimilarityOptimization(){
+  const b = $("#simToggleRules");
+  if (!b) return;
+  const paint = () => {
+    b.textContent = S.simRuleEnabled ? "规则复核：开启" : "规则复核：关闭";
+    b.className = "btn sm " + (S.simRuleEnabled ? "primary" : "ghost");
+    const st = $("#simRuleState");
+    if (st) st.textContent = S.simRuleEnabled ? "已开启：机会点卡片会显示款号/颜色/结构复核标签，并按复核等级重排候选。" : "已关闭：页面只显示原模型分数，不做规则复核。";
+  };
+  b.onclick = () => {
+    S.simRuleEnabled = !S.simRuleEnabled;
+    localStorage.setItem("wb_sim_rule_enabled", S.simRuleEnabled ? "1" : "0");
+    paint();
+    toast(S.simRuleEnabled ? "已开启规则复核" : "已关闭规则复核");
+  };
+  paint();
+}
+
+</script>
+</body>
+</html>
