@@ -24,8 +24,8 @@ if not re.fullmatch(r"[A-Z0-9-]{1,64}",requested):
 target=requested
 aliases=set()
 def contains(raw):
-    return bool(re.search(r"(?<![A-Z0-9])"+re.escape(requested)+r"(?![A-Z0-9])",str(raw or "").upper()))
-report=Path(target+"_"+datetime.now().strftime("%Y%m%d_%H%M%S")+".txt")
+    return bool(re.search(r"(?<![A-Z0-9])[A-Z]{0,8}"+re.escape(requested)+r"(?![A-Z0-9])",str(raw or "").upper()))
+report=Path(target+"_v2_"+datetime.now().strftime("%Y%m%d_%H%M%S")+".txt")
 from html import escape
 import webbrowser
 cards=[]
@@ -82,8 +82,16 @@ def database():
                             add(label+" · "+str(rec["i_id"]),rec.get("pic"))
                 except Exception as e: error(label+"图片查询",e)
             log("数据库可预览地址数",len(cards))
-            cur.execute("SELECT COUNT(DISTINCT NULLIF(pic,'')) AS n FROM wanpan.jst_v_sku WHERE i_id=%s",(target,))
-            log("精确款号 SKU 图片数",cur.fetchone()["n"])
+            cur.execute("""SELECT i_id,COUNT(DISTINCT NULLIF(TRIM(pic),'')) AS n
+                FROM wanpan.jst_v_sku WHERE i_id LIKE %s GROUP BY i_id""",("%"+requested+"%",))
+            totals={}
+            for rec in cur.fetchall():
+                key=code(rec["i_id"])
+                if key and contains(rec["i_id"]):
+                    aliases.add(key)
+                    totals[key]=totals.get(key,0)+int(rec["n"])
+            for key in sorted(aliases|{requested}):
+                log(key,"SKU图片数（按原始编号分别去重后合计）",totals.get(key,0))
     finally:
         c.close()
 
@@ -98,11 +106,14 @@ def ranking(scores,ids,label):
         if ids[i] and np.isfinite(scores[i]):
             best.setdefault(ids[i],float(scores[i]))
     names=list(best)
-    if target not in best:
+    for target in sorted(aliases|{requested}):
+        if target not in best: continue
+        log(label,target,"第",names.index(target)+1,"/",len(names),"分数",round(best[target],5),
+            "第5名分数",round(best[names[4]],5) if len(names)>=5 else "不足5款")
+    if not set(best).intersection(aliases|{requested}):
         log(label,"无有效目标向量")
         return
-    log(label,"第",names.index(target)+1,"/",len(names),"分数",round(best[target],5),
-        "第5名分数",round(best[names[4]],5) if len(names)>=5 else "不足5款")
+
 
 def main():
     global target
@@ -130,26 +141,20 @@ def main():
             aliases.add(v)
     options=sorted((aliases|{requested}) & set(ids))
     log("可匹配主款号",options or "无","数据库或索引别名候选",sorted(aliases)[:20])
-    if len(options)>1:
-        for n,v in enumerate(options,1): print(n,v)
-        choice=input("多个主款号包含该编号，请输入对应序号，回车退出：").strip()
-        if not choice.isdigit() or not 1<=int(choice)<=len(options): return
-        target=options[int(choice)-1]
-    elif options: target=options[0]
-    log("本次核对主款号",target)
-    hit=np.array([i for i,v in enumerate(ids) if v==target],dtype=int)
-    log("主索引命中行数",len(hit),"有效款数",len(set(ids)))
-    if len(hit):
-        log("目标向量范数",np.round(np.linalg.norm(V[J[hit]],axis=1)[:6],4).tolist())
     A,R=S.jst_multi_index()
     aid=[code(v[0]) for v in (R or [])]
-    log("多图索引图片数",len(aid),"目标图片数",aid.count(target))
-    for j in hit:
-        add("主索引 · "+target,keys[J[j]].get("img_url"))
     for style,url in R or []:
-        if code(style)==target or contains(style): add("多图索引 · "+target,url)
+        if contains(style) and code(style): aliases.add(code(style))
+    for candidate in sorted(aliases|{requested}):
+        log(candidate,"主索引行数",ids.count(candidate),"多图索引图片数",aid.count(candidate))
+    log("主索引有效款数",len(set(ids)),"多图索引总图数",len(aid))
+    hit=np.array([i for i,v in enumerate(ids) if v in options],dtype=int)
+    for j in hit:
+        add("主索引 · "+ids[j],keys[J[j]].get("img_url"))
+    for style,url in R or []:
+        if code(style) in aliases: add("多图索引 · "+code(style),url)
     if not len(hit):
-        log("主索引缺款。即使副图存在，当前扫描也无法推荐此款。")
+        log("未找到符合编号规则的主索引记录，尚不能计算排名。")
         return
     market=[i for i,k in enumerate(keys) if k.get("source_type") in ("comp","rank","search")]
     matches=[i for i in market if requested=="ZH982" and str(keys[i].get("image_hash","")).lower()=="ea3cd7aaaac44d39c663e6081ea78020986afcf37e9849a2af276200cd7d4a6e"]
