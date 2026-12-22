@@ -99,6 +99,20 @@ def collect_sources(sources: list[str], per_source: int | None) -> list[dict]:
                             "style_code": str(r["source_key"]), "item_id": str(r["source_key"]),
                             "item_name": r.get("brand"), "category": r.get("category")})
 
+            # 2026-12-22: 主图为空、但 item_json 里带图的款，用回退图进主索引。
+            # source_key 仍是原始 i_id（server 状态表/候选池按它关联，绝不能换成 hash）；
+            # 上面已进 out 的款直接跳过，避免 key_of() 去重把它们当成重复项丢掉。
+            try:
+                import jst_fallback_collect as jfc
+                have_iids = {it["source_key"] for it in out if it["source_type"] == "jst"}
+                fb_rows = jfc.collect_primary_for_missing(have_iids, BRA)
+                for it in fb_rows:
+                    out.append(it)
+                print(f"  [jst] item_json 回退主图 {len(fb_rows)} 款", flush=True)
+            except Exception as e:
+                print(f"  [warn] item_json 回退主图采集失败（不影响原有 JST 图）: {e}",
+                      file=sys.stderr, flush=True)
+
         if "comp" in sources:
             cur.execute(
                 """SELECT item_id, MAX(shop_name) shop_name, MAX(item_title) item_title,

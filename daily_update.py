@@ -3,8 +3,13 @@
 
 上游聚水潭每天 05:00 开始同步（07:30 左右完成），建议每天 08:30 跑本脚本：
     1) 增量编码：索引里没有的新款（各来源）用微调模型编码，追加到当前索引
+       - 含 item_json 回退主图：SKU 的 item_json.pic / 商品的 skus[].pic
+         （pic 为空的款用回退图，source_key 仍是原始 i_id）
     2) 聚水潭多图：build_jst_multi.py --ckpt ... --force（修了款号前缀匹配）
+       - 含 item_json 回退图并入多图索引，供跨颜色/跨角度最高分召回
     3) 重扫机会点：POST /api/opportunities/scan（服务需在跑）
+
+回退图采集逻辑在 jst_fallback_collect.py；不碰主索引 JST 的 source_key 语义。
 
 用法：
     python daily_update.py                # 正常每天跑
@@ -195,6 +200,7 @@ def step_index(ckpt: str, sources: list[str], limit: int) -> int:
             "img_url": m.get("img_url"), "shop_name": m.get("shop_name"),
             "style_code": m.get("style_code"), "item_id": m.get("item_id"),
             "item_name": m.get("item_name"), "category": m.get("category"),
+            **({"fallback_source": m["fallback_source"]} if m.get("fallback_source") else {}),
         })
 
     vecs2 = np.vstack([vecs, new_v])
@@ -231,8 +237,12 @@ def step_jst_multi(ckpt: str) -> None:
            "--ckpt", ckpt, "--force", "--out", str(out)]
     print("[2/3] 重编聚水潭多图：", " ".join(cmd), flush=True)
     r = subprocess.run(cmd, cwd=str(BASE), capture_output=True, text=True, timeout=3600)
-    tail = "\n".join((r.stdout or "").strip().splitlines()[-3:])
-    print("      " + (tail or (r.stderr or "")[-300:]), flush=True)
+    stdout = r.stdout or ""
+    lines = [l.strip() for l in stdout.splitlines() if l.strip()]
+    # 把回退图采集结果单独提到前面，别被后面的编码进度刷掉（调度状态会抓末行）
+    fb = " | ".join(l for l in lines if "回退图" in l or "回退主图" in l)
+    tail = " | ".join(lines[-3:])
+    print("      " + ((fb + " | ") if fb else "") + (tail or (r.stderr or "")[-300:]), flush=True)
 
 
 def step_scan() -> None:

@@ -107,11 +107,30 @@ def collect() -> list[dict]:
         if url not in lst:
             lst.append(url)
 
+    # 2026-12-22: item_json 回退图（SKU 的 item_json.pic / 商品的 skus[].pic）
+    # 并入多图索引。只按 ?name= 前缀挂到已在主索引里的款，source_key 语义不动。
+    fb_added = 0
+    try:
+        import jst_fallback_collect as jfc
+        fb_by_prefix, fb_stats = jfc.collect_fallback_urls()
+        for p, recs in fb_by_prefix.items():
+            if p not in prefix2styles:
+                continue
+            lst = pics.setdefault(p, [])
+            for rec in recs:
+                u = rec["img_url"]
+                if u not in lst:
+                    lst.append(u)
+                    fb_added += 1
+        print(f"其中 item_json 回退图 {fb_added} 张（候选 {fb_stats['urls']} 张 / {fb_stats['mall_rows']} 商品行）", flush=True)
+    except Exception as e:
+        print(f"[warn] item_json 回退图采集失败（不影响原有 SKU 图）: {e}", flush=True)
+
     out = []
     n_style = 0
     for p, urls in pics.items():
-        if len(urls) < 2:
-            continue
+        # 2026-12-22: 去掉 len(urls)<2 的短路。只有一个回退图、且它不等于主图时，
+        # 也可以作为额外颜色/角度图参与多图最高分，不该被跳过。
         main = main_by_prefix.get(p) or ""
         extra = [u for u in urls if u != main][: MAX_PICS_PER_STYLE - 1]
         if not extra:
@@ -120,6 +139,8 @@ def collect() -> list[dict]:
         for sc in prefix2styles.get(p) or []:
             for u in extra:
                 out.append({"style_code": sc, "img_url": u})
+    # 记录一次，便于脚本内/手工排查时直接读到并入了几张回退图
+    collect.last_fallback_added = fb_added
     print(f"需要补编码的额外图片 {len(out)} 张（涉及 {n_style} 个多图款）", flush=True)
     return out
 

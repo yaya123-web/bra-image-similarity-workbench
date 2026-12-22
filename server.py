@@ -5126,13 +5126,17 @@ def _task_daily_update():
     p = subprocess.run([sys.executable, "-u", os.path.join(BASE_DIR, "daily_update.py")],
                        cwd=BASE_DIR, capture_output=True, text=True, timeout=7200)
     lines = [l.strip() for l in ((p.stdout or "") + "\n" + (p.stderr or "")).splitlines() if l.strip()]
-    tail = " | ".join(lines[-3:]) if lines else ("ok" if p.returncode == 0 else f"rc={p.returncode}")
+    # item_json 回退图同步结果优先展示（否则会被编码进度条刷掉，看不到有没有补进新图）
+    fb = [l for l in lines if "回退图" in l or "回退主图" in l]
+    tail = " | ".join((fb[:2] + lines[-2:]) if fb else lines[-3:])
+    if not tail:
+        tail = "ok" if p.returncode == 0 else f"rc={p.returncode}"
     return tail[:400]
 
 
 _SCHED_TASKS = {
     "estdate": {"label": "更新竞店新品的上架日", "fn": _task_estdate},
-    "daily_update": {"label": "聚水潭新图索引 + 重扫（每日增量）", "fn": _task_daily_update},
+    "daily_update": {"label": "聚水潭新图索引（含 item_json 回退图）+ 重扫", "fn": _task_daily_update},
 }
 
 
