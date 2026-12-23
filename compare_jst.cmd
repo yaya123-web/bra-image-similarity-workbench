@@ -45,7 +45,7 @@ def img(url,label):
     src=escape(url,quote=True) if url.lower().startswith(("https://","http://")) else ""
     return '<figure><img loading="lazy" referrerpolicy="no-referrer" src="'+src+'"><figcaption>'+escape(label)+'</figcaption></figure>'
 
-def compare(idx, rows, mv, mk):
+def compare(idx, rows, mv, mk, builder=None, full=False):
     K,V=idx["keys"],idx["vectors"]
     pm={(k["source_type"],str(k["source_key"])):i for i,k in enumerate(K)}
     J=np.array([i for i,k in enumerate(K) if k["source_type"]=="jst" and S.jst_identity(k)],dtype=int)
@@ -81,6 +81,21 @@ def compare(idx, rows, mv, mk):
         stats[title]=0
     extra=Q@mv.T
     pages=[]
+    if builder:
+        from jst_local import Ranker
+        todo=[K[pos].get("img_url") for _,pos in pairs]
+        if full:
+            todo.extend(K[i].get("img_url") for i in J)
+            todo.extend(url for _,url in mk)
+        else:
+            for n,a in enumerate(scores):
+                todo.extend(K[J[c]].get("img_url") for c in S.distinct_hits(a,ids,32))
+                for j in np.argsort(-extra[n])[:32]:
+                    todo.append(mk[j][1])
+        print("准备局部轮廓，去重前图片数",len(todo),flush=True)
+        builder.prepare(todo,"shape")
+        ranker=Ranker(S.INDEX_DIR,K,J,mk)
+        stats["识别到上衣轮廓的候选图片"]=len(set(ranker.bank[1]))
     for n,(r,pos) in enumerate(pairs):
         a=scores[n]
         b=a.copy()
@@ -95,6 +110,23 @@ def compare(idx, rows, mv, mk):
             return [(ids[c],str(alt.get(c) or K[J[c]].get("img_url") or ""),float(row[c]),c)
                     for c in S.distinct_hits(row,ids,5)]
         A,B=top(a,{}),top(b,urls)
+        groups=[("A 主图",A),("B 加副图",B)]
+        if builder:
+            print("局部复核",n+1,"/",len(pairs),flush=True)
+            new,images,local,shape=ranker.rank(K[pos].get("img_url") or "",a,b,urls,ids,S.distinct_hits,builder.prepare)
+            active=len(local)>=5 or bool(shape)
+            result=top(new,images) if active else (B if oc.get("jst_use_multi",False) else A)
+            groups.append(("C 局部" if active else "C 未生效",result))
+            stats["C有效复核"]+=int(active)
+            stats["C有效局部细节"]+=int(len(local)>=5)
+            stats["C有轮廓候选"]+=int(bool(shape))
+            stats["C与A首款不同"]+=int(A[0][0]!=result[0][0])
+            if K[pos].get("image_hash")=="ea3cd7aaaac44d39c663e6081ea78020986afcf37e9849a2af276200cd7d4a6e":
+                for name,values in (("A",a),("B",b),("C",new if active else (b if oc.get("jst_use_multi",False) else a))):
+                    order=S.distinct_hits(values,ids,len(ids))
+                    for rank,c in enumerate(order,1):
+                        if ids[c] in ("ZH982","ZH982红品","ZH982红色"):
+                            stats[name+" 红色参考图 "+ids[c]+" 名次"]=rank
         old=r.get("jst_top_json") or []
         if isinstance(old,str): old=json.loads(old) or []
         saved=[(x.get("style_code"),str(x.get("img_url") or "")) for x in old[:5]]
@@ -105,12 +137,14 @@ def compare(idx, rows, mv, mk):
         stats["前五款集合改变"]+=int({x[0] for x in A}!={x[0] for x in B})
         stats["B前五使用副图的参考图数"]+=int(any(c in urls for _,_,_,c in B))
         html='<section>'+img(r["market_img_url"],str(n+1)+" · 参考图")+'<div>'
-        for title,items in [("A 主图",A),("B 加副图",B)]:
-            html+='<div class="line"><b>'+title+'</b>'
+        for title,items in groups:
+            html+='<div class="line"><b>'+title+'<br><label><input type="checkbox" data-g="'+title[0]+'" onchange="count()">有相似款</label></b>' 
             for code,url,score,c in items:
+                if builder and items is result and active:
+                    code+=(" · 轮廓" if c in shape else "")+(" · 细节" if c in local else "")
                 html+=img(url,f"{code} {score:.3f}"+(" · 副图" if items is B and c in urls else ""))
             html+="</div>"
-        pages.append((sa==sb,html+"</div></section>"))
+        pages.append(((sa==sb if not builder else sa==[x[:2] for x in result]),html+"</div></section>"))
     return stats,"".join(html for _,html in sorted(pages,key=lambda x:x[0]))
 
 def main():
@@ -120,11 +154,18 @@ def main():
     idx=S.load_index()
     if not idx: raise SystemExit("未找到当前索引")
     mv,mk=S.jst_multi_index()
-    stats,html=compare(idx,rows,mv,mk)
+    mode=input("回车试跑前20条，1 全批候选，2 全批并扫描全库轮廓（较慢），A 仅原对照：").strip().upper()
+    builder=None
+    if mode!="A":
+        from build_jst_local import Builder
+        builder=Builder(S.INDEX_DIR)
+        if mode not in ("1","2"): rows=rows[:20]
+    stats,html=compare(idx,rows,mv,mk,builder,mode=="2")
+    if builder: stats.update(builder.stats)
     summary="批次 "+run+"\n当前配置 jst_use_multi="+str(S.CFG["opportunity"].get("jst_use_multi",False))
     summary+="\n当前索引 "+str(idx["meta"].get("version"))+"\n"+"\n".join(f"{k} = {v}" for k,v in stats.items())
     summary+="\n保存结果按前五款号和图片地址有序比较。排名变化不代表准确率。副图权重文件版本尚未独立核验。"
-    path=Path("jst_ab_"+datetime.now().strftime("%Y%m%d_%H%M%S"))
+    path=Path("jst_review_"+datetime.now().strftime("%Y%m%d_%H%M%S"))
     print(summary)
     path.with_suffix(".txt").write_text(summary,encoding="utf8")
     page=path.with_suffix(".html")
@@ -132,7 +173,9 @@ def main():
 <style>body{background:#edf2f6;font:15px sans-serif;margin:3%;color:#183449}
 section,.line{display:flex;align-items:center;gap:10px}section,pre{background:white;padding:16px;margin:15px 0}
 figure{margin:3px;width:12vw}img{width:100%;height:11vw;object-fit:contain}figcaption{overflow-wrap:anywhere}
-b{width:85px}pre{white-space:pre-wrap}</style><h1>聚水潭主图与多图对比</h1>先展示结果有变化的商品。图片从原商品地址加载。<pre>"""+escape(summary)+"</pre>"+html,encoding="utf8")
+b{width:85px}pre{white-space:pre-wrap}</style><h1>聚水潭相似款复核</h1>请逐组勾选前五中至少有一款符合选品要求的组。勾选仅在当前页面有效，刷新清空。<p id="sum"></p><script>
+function count(){document.getElementById("sum").textContent=["A","B","C"].map(g=>g+" 命中 "+document.querySelectorAll("input[data-g="+g+"]:checked").length).join(" / ")}
+</script>图片从原商品地址加载。<pre>"""+escape(summary)+"</pre>"+html,encoding="utf8")
     print(page.name)
     webbrowser.open(page.resolve().as_uri())
 

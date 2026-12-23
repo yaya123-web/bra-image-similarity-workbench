@@ -184,6 +184,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "jst_min": 0.68,   # v4 空间 结构0.9+颜色0.1 标定（12-18：recall 43.7% / fpr 9.4%；AUC 0.8669）
         "jst_top_n": 5,
         "jst_use_multi": False,
+        "jst_local_rerank": False,
         # 跨口径去重：榜单与竞店是两套 item_id，同款商品会在两边各出现一次
         "dedup_threshold": 0.975,
     },
@@ -2717,7 +2718,13 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
         print(f"[warn] 聚水潭颜色融合跳过：{type(_e).__name__} {_e}")
 
     # Only opt in after rebuilding the extra index with the same model.
-    multi_v, multi_keys = jst_multi_index() if oc.get("jst_use_multi", False) else (None, None)
+    use_local = bool(oc.get("jst_local_rerank", False))
+    multi_v, multi_keys = jst_multi_index() if use_local or oc.get("jst_use_multi", False) else (None, None)
+    ranker = None
+    local_rows = 0
+    if use_local:
+        from jst_local import Ranker
+        ranker = Ranker(INDEX_DIR, keys, jst_idx, multi_keys)
     jst_ids = [jst_identity(keys[int(i)]) for i in jst_idx]
     if not any(jst_ids):
         raise api_error(503, "INDEX_INCOMPLETE", "聚水潭索引缺少有效款号")
@@ -2753,7 +2760,8 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
 
     raw_styles = [str(keys[i].get("style_code") or keys[i].get("source_key") or "").strip() for i in jst_idx]
     jst_part, jst_scores, matched_urls = [], [], []
-    for query, row in zip(M, S_jst):
+    for query, row, qpos in zip(M, S_jst, m_pos):
+        base = row.copy() if ranker else None
         hits = extra_hits(query, multi_v, multi_keys)
         urls = {}
         if hits:
@@ -2762,6 +2770,14 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
                 if hit and hit[0] - penalties[col] > row[col]:
                     row[col] = hit[0] - penalties[col]
                     urls[col] = hit[1]
+        if ranker:
+            qurl = keys[qpos].get("img_url") or ""
+            reranked, images, detail, shape = ranker.rank(qurl, base, row, urls, jst_ids, distinct_hits)
+            if len(detail) >= 5 or shape:
+                row, urls = reranked, images
+                local_rows += 1
+            elif not oc.get("jst_use_multi", False):
+                row, urls = base, {}
         cols = distinct_hits(row, jst_ids, jst_top_n)
         jst_part.append(cols)
         jst_scores.append(row[cols])
@@ -2807,7 +2823,7 @@ def scan_opportunities(body: ScanBody = ScanBody(), user: User = Depends(current
             return []
         return _pics.get(str(style_code), [])[:3]
 
-    stats = {"hot": len(hot), "located": len(located) + dup_n, "dedup_dropped": dup_n,
+    stats = {"jst_local_rows": local_rows, "hot": len(hot), "located": len(located) + dup_n, "dedup_dropped": dup_n,
              "self_excluded": self_excluded,
              "skipped": len(skipped),
              "already_covered": 0, "high_similar": 0, "weak_similar": 0, "blank": 0}
