@@ -10,6 +10,7 @@ Priority:
 """
 from __future__ import annotations
 import json
+from urllib.parse import urlsplit
 from typing import Any, Iterable
 
 SOURCES = (
@@ -38,7 +39,14 @@ def _clean_url(value: Any) -> str | None:
         return None
     if isinstance(value, str):
         value = value.strip()
-        return value or None
+        if value.startswith("//"):
+            value = "https:" + value
+        try:
+            parts = urlsplit(value)
+            if parts.scheme in ("http", "https") and parts.hostname:
+                return value
+        except ValueError:
+            pass
     return None
 
 
@@ -46,7 +54,7 @@ def iter_image_urls(pic: Any = None, pic_big: Any = None, item_json: Any = None)
     """Yield (image_url, source) in priority order, de-duplicated."""
     seen: set[str] = set()
 
-    def emit(url: Any, source: str) -> None:
+    def emit(url: Any, source: str) -> Iterable[tuple[str, str]]:
         u = _clean_url(url)
         if u and u not in seen:
             seen.add(u)
@@ -61,25 +69,23 @@ def iter_image_urls(pic: Any = None, pic_big: Any = None, item_json: Any = None)
     if not obj:
         return
 
-    for u, s in emit(obj.get("pic"), "item_json.pic"):
-        yield u, s
+    def values(record, key):
+        for name, value in record.items():
+            if str(name).casefold() == key:
+                yield value
 
-    pics = obj.get("pics")
-    if isinstance(pics, (list, tuple)):
-        for p in pics:
-            for u, s in emit(p, "item_json.pics"):
-                yield u, s
-    else:
-        for u, s in emit(pics, "item_json.pics"):
-            yield u, s
-
-    for sku in obj.get("skus") or []:
-        if not isinstance(sku, dict):
+    for key in ("pic", "pic_big", "pics"):
+        for value in values(obj, key):
+            for candidate in value if isinstance(value, (list, tuple)) else [value]:
+                yield from emit(candidate, "item_json." + key)
+    for skus in values(obj, "skus"):
+        if not isinstance(skus, list):
             continue
-        for u, s in emit(sku.get("pic"), "item_json.skus[].pic"):
-            yield u, s
-        for u, s in emit(sku.get("pic_big"), "item_json.skus[].pic_big"):
-            yield u, s
+        for sku in skus:
+            if isinstance(sku, dict):
+                for key in ("pic", "pic_big"):
+                    for value in values(sku, key):
+                        yield from emit(value, "item_json.skus[]." + key)
 
 
 def primary_image_url(pic: Any = None, pic_big: Any = None, item_json: Any = None) -> tuple[str | None, str | None]:
