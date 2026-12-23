@@ -61,7 +61,7 @@ def _rows(sql: str, args) -> list[dict]:
 def _style_prefix(sc: str) -> str:
     """款号前缀：'GJ2049迪雅特产品明细...' -> 'GJ2049'；短码原样返回。"""
     import re
-    m = re.match(r"^([A-Za-z0-9-]+)", str(sc or ""))
+    m = re.match(r"^([A-Za-z0-9-]+(?:红色|红品)?)", str(sc or ""))
     return m.group(1) if m else str(sc or "")
 
 
@@ -94,13 +94,16 @@ def collect() -> list[dict]:
     print(f"索引内聚水潭款 {len(jst)} 个 / 前缀 {len(prefix2styles)} 个", flush=True)
 
     pics: dict = {}
-    for r in _rows("SELECT pic FROM wanpan.jst_v_sku "
+    for r in _rows("SELECT i_id, pic FROM wanpan.jst_v_sku "
                    "WHERE pic IS NOT NULL AND pic LIKE '%%?name=%%'", ()):
         url = str(r["pic"] or "")
         m = re.search(r"name=([A-Za-z0-9-]+)", url)
         if not m:
             continue
         p = m.group(1)
+        variant = _style_prefix(r.get("i_id"))
+        if variant.endswith(("红色", "红品")):
+            p = variant
         if p not in prefix2styles:
             continue
         lst = pics.setdefault(p, [])

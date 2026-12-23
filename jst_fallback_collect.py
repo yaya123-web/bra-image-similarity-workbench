@@ -54,6 +54,12 @@ def url_prefix(url: str) -> str:
 
 def _add(by_prefix: dict, url: str, source: str, i_id: str, stats: dict) -> None:
     p = url_prefix(url)
+    variant = re.match(r"^([A-Za-z0-9-]+(?:红色|红品))", str(i_id or ""))
+    if variant:
+        p = variant.group(1)
+    elif not p and source.startswith("jst_dwd_mall_item."):
+        match = re.match(r"^([A-Za-z0-9-]+)", str(i_id or ""))
+        p = match.group(1) if match else ""
     if not p or len(p) < 3:
         stats["skipped_no_prefix"] += 1
         return
@@ -87,9 +93,9 @@ def collect_fallback_urls(bra_keyword: str = "文胸") -> tuple[dict[str, list[d
             cur.execute(
                 """SELECT i_id, item_json FROM wanpan.jst_v_sku
                    WHERE name LIKE %s AND i_id NOT LIKE '下架%%'
-                     AND (pic IS NULL OR pic = '')
-                     AND item_json IS NOT NULL AND item_json LIKE %s""",
-                (f"%{bra_keyword}%", '%"pic"%'),
+                     AND (pic IS NULL OR LOWER(TRIM(pic)) IN ('', 'null'))
+                     AND item_json IS NOT NULL""",
+                (f"%{bra_keyword}%",),
             )
             for r in cur.fetchall():
                 stats["v_sku_rows"] += 1
@@ -99,14 +105,14 @@ def collect_fallback_urls(bra_keyword: str = "文胸") -> tuple[dict[str, list[d
             # 2) product-level item_json (skus[].pic / pics / pic)
             cur.execute(
                 """SELECT i_id, item_json FROM wanpan.jst_dwd_mall_item
-                   WHERE name LIKE %s AND i_id NOT LIKE '下架%%'
-                     AND item_json IS NOT NULL AND item_json LIKE %s""",
-                (f"%{bra_keyword}%", "%skus%"),
+                   WHERE (remark LIKE %s OR name LIKE %s) AND i_id NOT LIKE '下架%%'
+                     AND item_json IS NOT NULL""",
+                (f"%{bra_keyword}%", f"%{bra_keyword}%"),
             )
             for r in cur.fetchall():
                 stats["mall_rows"] += 1
                 for url, src in jf.iter_image_urls(None, None, r.get("item_json")):
-                    _add(by_prefix, url, f"jst_dwd_mall_item.{src}", r.get("i_id"), stats)
+                    _add(by_prefix, url, ("jst_v_sku." + src[4:] if src.startswith("sku.") else f"jst_dwd_mall_item.{src}"), r.get("i_id"), stats)
     finally:
         conn.close()
     return by_prefix, stats
@@ -126,29 +132,50 @@ def collect_primary_for_missing(main_index_iids: set[str],
     try:
         with conn.cursor() as cur:
             cur.execute(
-                """SELECT i_id, MAX(vc_name) supplier, MAX(brand) brand,
-                          MAX(remark) category, MAX(item_json) item_json
+                """SELECT i_id, brand, remark AS category, pic, item_json
                    FROM wanpan.jst_dwd_mall_item
-                   WHERE name LIKE %s AND i_id NOT LIKE '下架%%'
-                     AND (pic IS NULL OR pic = '')
-                     AND item_json IS NOT NULL AND item_json LIKE %s
-                   GROUP BY i_id""",
-                (f"%{bra_keyword}%", "%skus%"),
+                   WHERE (remark LIKE %s OR name LIKE %s) AND i_id NOT LIKE '下架%%'
+                   ORDER BY i_id, modified DESC""",
+                (f"%{bra_keyword}%", f"%{bra_keyword}%"),
             )
+            # Inspect each row. A lexical MAX(item_json) can discard the only picture.
+            missing = {}
+            chosen = {}
             for r in cur.fetchall():
                 iid = str(r.get("i_id") or "")
                 if not iid or iid in main_index_iids:
                     continue
-                url, src = jf.primary_image_url(None, None, r.get("item_json"))
+                missing.setdefault(iid, r)
+                url, src = jf.primary_image_url(r.get("pic"), None, r.get("item_json"))
                 if not url:
                     continue
+                if iid not in chosen or (src == "pic" and chosen[iid][2] != "pic"):
+                    chosen[iid] = (r, url, src)
+            # Only exact raw IDs here: avoid assigning a SKU to a different variant.
+            pending = sorted(set(missing) - set(chosen))
+            for start in range(0, len(pending), 500):
+                batch = pending[start:start + 500]
+                try:
+                    cur.execute("SELECT i_id, pic, item_json FROM wanpan.jst_v_sku WHERE i_id IN ("
+                                + ",".join(["%s"] * len(batch)) + ")", tuple(batch))
+                    for sku in cur.fetchall():
+                        iid = str(sku.get("i_id") or "")
+                        if iid not in missing or iid in chosen:
+                            continue
+                        url, src = jf.primary_image_url(sku.get("pic"), None, sku.get("item_json"))
+                        if url:
+                            chosen[iid] = (missing[iid], url, "sku." + src)
+                except Exception as exc:
+                    print("[warn] SKU fallback unavailable:", type(exc).__name__)
+                    break
+            for iid, (r, url, src) in chosen.items():
                 out.append({
                     "source_type": "jst", "source_key": iid,
                     "img_url": url, "shop_name": r.get("brand"),
                     "style_code": iid, "item_id": iid,
                     "item_name": r.get("brand") or iid,
                     "category": r.get("category"),
-                    "fallback_source": f"jst_dwd_mall_item.{src}",
+                    "fallback_source": ("jst_v_sku." + src[4:] if src.startswith("sku.") else f"jst_dwd_mall_item.{src}"),
                 })
     finally:
         conn.close()

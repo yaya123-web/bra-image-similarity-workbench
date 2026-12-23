@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import subprocess
 import sys
@@ -40,7 +41,7 @@ def _default_ckpt() -> str:
     """用「当前活跃索引」meta 里记的 source_ckpt（v3 索引 → finetuned_gpu_best_v3.pt）。
     2026-12-17 修：之前写死 finetuned_gpu_best.pt，切到 v3 后增量会用旧权重编新图，空间不一致。"""
     try:
-        d = BASE / (BASE / "active_index.txt").read_text(encoding="utf-8").strip()
+        d = active_index_dir()
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         sc = str(meta.get("source_ckpt") or "").strip()
         if sc:
@@ -51,13 +52,15 @@ def _default_ckpt() -> str:
                 return str(q)
     except Exception:
         pass
+    if active_index_dir().name.lower().endswith("_v4"):
+        return str(BASE / "finetuned_gpu_best_v4.pt")
     for n in ("finetuned_gpu_best_v3.pt", "finetuned_gpu_best.pt"):
         if (BASE / n).exists():
             return str(BASE / n)
     return str(BASE / "finetuned_gpu_best_v3.pt")
 
 
-DEFAULT_CKPT = _default_ckpt()
+
 DEFAULT_SOURCES = "jst,comp,rank,search,ods"
 API = "http://127.0.0.1:8848"
 
@@ -100,7 +103,7 @@ def color_feat(url: str):
 
 
 def active_index_dir() -> Path:
-    name = (BASE / "active_index.txt").read_text(encoding="utf-8").strip()
+    name = os.environ.get("WB_INDEX", "").strip() or (BASE / "active_index.txt").read_text(encoding="utf-8").strip()
     if not name:
         raise SystemExit("active_index.txt 为空")
     return BASE / name
@@ -135,14 +138,17 @@ def step_index(ckpt: str, sources: list[str], limit: int) -> int:
                 color = _c
         except Exception:
             color = None
-    have = {bi.key_of(k) for k in keys}
+    have = {bi.key_of(k): i for i, k in enumerate(keys)}
+    if len(vecs) != len(keys) or (tex is not None and len(tex) != len(keys)):
+        raise ValueError("索引行数不一致，已停止更新")
     print(f"[1/3] 当前索引 {len(keys)} 条（{d.name}）", flush=True)
 
     items = bi.collect_sources(sources, 0)
-    pending = [it for it in items if bi.key_of(it) not in have]
+    pending = [it for it in items if bi.key_of(it) not in have or (
+        it["source_type"] == "jst" and it["img_url"] != keys[have[bi.key_of(it)]].get("img_url"))]
     if limit:
         pending = pending[:limit]
-    print(f"      采集 {len(items)} 条，新增待编码 {len(pending)} 条", flush=True)
+    print(f"      采集 {len(items)} 条，新增或换图待编码 {len(pending)} 条", flush=True)
     if not pending:
         return 0
 
@@ -197,21 +203,37 @@ def step_index(ckpt: str, sources: list[str], limit: int) -> int:
     for m in add_k:
         new_rows.append({
             "source_type": m.get("source_type"), "source_key": m.get("source_key"),
-            "img_url": m.get("img_url"), "shop_name": m.get("shop_name"),
+            "image_hash": m.get("image_hash"), "img_url": m.get("img_url"), "shop_name": m.get("shop_name"),
             "style_code": m.get("style_code"), "item_id": m.get("item_id"),
             "item_name": m.get("item_name"), "category": m.get("category"),
             **({"fallback_source": m["fallback_source"]} if m.get("fallback_source") else {}),
         })
 
-    vecs2 = np.vstack([vecs, new_v])
-    keys2 = keys + new_rows
+    # Refresh successful replacements in place. Failed downloads leave existing vectors intact.
+    append = []
+    keys2 = list(keys)
+    for i, row in enumerate(new_rows):
+        old = have.get(bi.key_of(row))
+        if old is None:
+            append.append(i)
+            keys2.append(row)
+        else:
+            keys2[old] = {**keys[old], **row}
+            if "fallback_source" not in row:
+                keys2[old].pop("fallback_source", None)
+            vecs[old] = new_v[i]
+            if tex is not None:
+                tex[old] = add_t[i]
+            if color is not None:
+                color[old] = add_c[i]
+    vecs2 = np.vstack([vecs, new_v[append]])
     np.save(d / "vectors.npy", vecs2)
     (d / "keys.json").write_text(json.dumps(keys2, ensure_ascii=False), encoding="utf-8")
     if tex is not None:
-        tex2 = np.vstack([tex, np.array(add_t, dtype="float32")])
+        tex2 = np.vstack([tex, np.array(add_t, dtype="float32")[append]])
         np.save(d / "texture.npy", tex2)
     if color is not None and len(add_c) == len(new_rows):
-        color2 = np.vstack([color, np.array(add_c, dtype="float32")])
+        color2 = np.vstack([color, np.array(add_c, dtype="float32")[append]])
         np.save(color_path, color2)
         try:
             cm = json.loads((d / "color.meta.json").read_text(encoding="utf-8")) if (d / "color.meta.json").exists() else {}
@@ -224,9 +246,9 @@ def step_index(ckpt: str, sources: list[str], limit: int) -> int:
     meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
     meta["count"] = int(vecs2.shape[0])
     meta["built_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    meta["last_incremental"] = {"added": int(len(new_rows)), "at": meta["built_at"]}
+    meta["last_incremental"] = {"added": len(append), "refreshed": len(new_rows)-len(append), "at": meta["built_at"]}
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"      新增 {len(new_rows)} 条 → {d.name} 共 {vecs2.shape[0]} 条（{time.time()-t0:.0f}s）", flush=True)
+    print(f"      新增 {len(append)} 条，换图 {len(new_rows)-len(append)} 条 → {d.name} 共 {vecs2.shape[0]} 条（{time.time()-t0:.0f}s）", flush=True)
     return int(len(new_rows))
 
 
@@ -258,13 +280,15 @@ def step_scan() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default=DEFAULT_CKPT)
+    ap.add_argument("--ckpt", default=_default_ckpt())
     ap.add_argument("--sources", default=DEFAULT_SOURCES)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--skip-index", action="store_true")
     ap.add_argument("--skip-jst", action="store_true")
     ap.add_argument("--skip-scan", action="store_true")
     args = ap.parse_args()
+    if (not args.skip_index or not args.skip_jst) and not Path(args.ckpt).is_file():
+        raise SystemExit("找不到索引所需微调权重，已停止写入：" + args.ckpt)
     t0 = time.time()
     print(f"=== 每日增量 {datetime.now():%Y-%m-%d %H:%M:%S} ===", flush=True)
     if not args.skip_index:
