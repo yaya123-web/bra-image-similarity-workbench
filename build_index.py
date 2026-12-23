@@ -87,10 +87,10 @@ def collect_sources(sources: list[str], per_source: int | None) -> list[dict]:
     with conn.cursor() as cur:
         if "jst" in sources:
             cur.execute(
-                """SELECT i_id AS source_key, MAX(pic) AS img_url,
+                """SELECT i_id AS source_key, MAX(TRIM(pic)) AS img_url,
                           MAX(vc_name) AS supplier, MAX(brand) AS brand, MAX(remark) AS category
                    FROM wanpan.jst_dwd_mall_item
-                   WHERE remark LIKE %s AND pic IS NOT NULL AND pic <> ''
+                   WHERE remark LIKE %s AND LOWER(TRIM(pic)) REGEXP '^https?://[^/[:space:]]+'
                      AND i_id NOT LIKE '下架%%'
                    GROUP BY i_id""", (f"%{BRA}%",))
             for r in cur.fetchall():
